@@ -3046,7 +3046,10 @@ class InvoiceController extends Controller
             $inv->courier_type = 'Steadfast';
         }
 
-        $codAmount = (int)($inv->total_due > 0 ? $inv->total_due : $inv->total_amount);
+        // COD amount MUST strictly match remaining due (0 when fully paid/prepaid)
+        $codAmount = $inv->total_due !== null
+            ? (int) round(max(0, (float) $inv->total_due))
+            : (int) round(max(0, (float) $inv->total_amount - (float) ($inv->total_paid ?? 0)));
 
         if ($courierType === 'steadfast') {
             $res = placeOrder($inv->invoice_no, $custName, $cleanPhone, $custAddress, $codAmount, $inv->note);
@@ -3057,7 +3060,7 @@ class InvoiceController extends Controller
                     $inv->order_status = 'RTS';
                 }
                 $inv->save();
-                logActivity('Send to Courier', "Invoice #{$inv->invoice_no} sent to Steadfast Courier (Consignment: {$inv->consignment_id}, Status: {$inv->order_status})", $inv);
+                logActivity('Send to Courier', "Invoice #{$inv->invoice_no} sent to Steadfast Courier (Consignment: {$inv->consignment_id}, COD: {$codAmount}, Status: {$inv->order_status})", $inv);
                 return [
                     'success' => true,
                     'consignment_id' => $inv->consignment_id,
