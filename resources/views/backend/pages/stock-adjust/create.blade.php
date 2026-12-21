@@ -125,7 +125,7 @@
                                                         </select>
                                                     @else
                                                         <input readonly class="form-control" type="text"
-                                                            value="{{ auth()->user()->branch->name }}">
+                                                            value="{{ auth()->user()->branch?->name ?? 'Default Branch' }}">
                                                         <input type="hidden" name="branch_id" class="form-control"
                                                             value="{{ auth()->user()->branch_id }}">
                                                     @endif
@@ -242,7 +242,7 @@
                                                 </select>
                                             @else
                                                 <input readonly class="form-control" type="text"
-                                                    value="{{ auth()->user()->branch->name }}">
+                                                    value="{{ auth()->user()->branch?->name ?? 'Default Branch' }}">
                                                 <input type="hidden" name="branch_id" class="form-control"
                                                     value="{{ auth()->user()->branch_id }}">
                                             @endif

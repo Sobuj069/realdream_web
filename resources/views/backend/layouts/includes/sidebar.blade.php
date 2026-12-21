@@ -687,7 +687,7 @@
 
         {{-- Stock Adjust --}}
         @if(!in_array('stock_adjust', $hiddenModules))
-        @if (auth()->user()->id == 1 || auth()->user()->id == 2)
+        @if (check_permission('stock-adjust.create') || check_permission('stock-adjust.index'))
             <div class="has-submenu {{ str_starts_with($currentUrl, 'stock-adjust') ? 'open' : '' }} mb-0.5">
                 <a href="javascript:void(0);" onclick="toggleSubmenu(this)"
                     class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14.5px] font-medium transition-all duration-200 cursor-pointer {{ str_starts_with($currentUrl, 'stock-adjust') ? 'bg-slate-700/80 text-white' : 'text-slate-300 hover:bg-slate-700/60 hover:text-white' }}">
