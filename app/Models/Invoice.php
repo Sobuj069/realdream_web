@@ -159,6 +159,32 @@ class Invoice extends Model
         return $this->hasMany(ReturnTbl::class, 'invoice_id');
     }
 
+    public function activityLogs()
+    {
+        return $this->hasMany(ActivityLog::class, 'model_id')
+            ->where('model_type', self::class)
+            ->orderBy('created_at', 'desc');
+    }
+
+    public function statusActivityLogs()
+    {
+        return $this->hasMany(ActivityLog::class, 'model_id')
+            ->where('model_type', self::class)
+            ->whereIn('action', [
+                'Approve Website Order',
+                'Approve Web Order',
+                'Update Order Status',
+                'Reject Order',
+                'Cancel Order',
+                'Scan To Update',
+                'Scan To Return (Manual/Partial)',
+                'Send to Courier',
+                'Sync Courier Status',
+                'Return Product',
+            ])
+            ->orderBy('created_at', 'desc');
+    }
+
 
 
 

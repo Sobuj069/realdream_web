@@ -419,12 +419,19 @@ class WooCommerceController extends Controller
             $invoice->order_status = 'Approved';
             $invoice->status = 1;
             if (auth()->check()) {
-                $invoice->created_by = auth()->id();
+                if (empty($invoice->created_by)) {
+                    $invoice->created_by = auth()->id();
+                }
+                $invoice->updated_by = auth()->id();
             }
             if (\Illuminate\Support\Facades\Schema::hasColumn('invoices', 'stock_mode')) {
                 $invoice->stock_mode = $stockMode;
             }
             $invoice->save();
+
+            if (function_exists('logActivity')) {
+                logActivity('Approve Web Order', "WooCommerce order #{$invoice->invoice_no} approved and transferred to Online Sale List", $invoice);
+            }
 
             $wcOrderId = !empty($invoice->woocommerce_order_id)
                 ? (int)$invoice->woocommerce_order_id
@@ -523,12 +530,19 @@ class WooCommerceController extends Controller
         $invoice->status = 1;
         $invoice->courier_type = $courierType;
         if (auth()->check()) {
-            $invoice->created_by = auth()->id();
+            if (empty($invoice->created_by)) {
+                $invoice->created_by = auth()->id();
+            }
+            $invoice->updated_by = auth()->id();
         }
         if (\Illuminate\Support\Facades\Schema::hasColumn('invoices', 'stock_mode')) {
             $invoice->stock_mode = $stockMode;
         }
         $invoice->save();
+
+        if (function_exists('logActivity')) {
+            logActivity('Approve Web Order', "WooCommerce order #{$invoice->invoice_no} approved and transferred to Online Sale List", $invoice);
+        }
 
         // 4. Sync status back to WooCommerce remote store as 'approved'
         $wcOrderId = !empty($invoice->woocommerce_order_id)
@@ -574,7 +588,7 @@ class WooCommerceController extends Controller
         $order->order_status = $newStatus;
 
         if (auth()->check()) {
-            $order->created_by = auth()->id();
+            $order->updated_by = auth()->id();
         }
 
         if (in_array(strtolower($newStatus), ['returned', 'return'])) {
@@ -590,6 +604,10 @@ class WooCommerceController extends Controller
             $invoiceController->dispatchInvoiceToCourier($order);
         } else {
             $order->save();
+        }
+
+        if (function_exists('logActivity')) {
+            logActivity('Update Order Status', "Order #{$order->invoice_no} status changed from '{$prevStatus}' to '{$newStatus}'", $order);
         }
 
         $wcOrderId = !empty($order->woocommerce_order_id)
@@ -1069,6 +1087,10 @@ class WooCommerceController extends Controller
                 $lockedInvoice->status = 1;
             }
 
+            if (auth()->check()) {
+                $lockedInvoice->updated_by = auth()->id();
+            }
+
             $lockedInvoice->save();
 
             $restoreRes = [
@@ -1159,6 +1181,10 @@ class WooCommerceController extends Controller
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::error("WooCommerce Remote Sync Exception for #{$wcOrderId}: " . $e->getMessage());
             }
+        }
+
+        if ($result['status'] === 'updated' && function_exists('logActivity')) {
+            logActivity('Scan To Update', "Invoice #{$invoice->invoice_no} status changed from {$prevStatus} to {$targetStatus}", $invoice);
         }
 
         return response()->json([
@@ -1303,6 +1329,9 @@ class WooCommerceController extends Controller
             $newStatus = $restoreRes['all_returned'] ? 'Returned' : 'Partial';
             $lockedInvoice->order_status = $newStatus;
             $lockedInvoice->status = $restoreRes['all_returned'] ? 2 : 1;
+            if (auth()->check()) {
+                $lockedInvoice->updated_by = auth()->id();
+            }
             $lockedInvoice->save();
 
             syncInvoiceStockForStatusChange($lockedInvoice, $newStatus, $prevStatus, false);

@@ -489,11 +489,18 @@ class WebsiteOrderController extends Controller
                 if (!empty($order->invoice_id)) {
                     $inv = Invoice::find($order->invoice_id);
                     if ($inv) {
+                        $oldInvStatus = $inv->order_status;
                         if (function_exists('syncInvoiceStockForStatusChange')) {
-                            syncInvoiceStockForStatusChange($inv, 'Cancelled', $inv->order_status);
+                            syncInvoiceStockForStatusChange($inv, 'Cancelled', $oldInvStatus);
                         }
                         $inv->order_status = 'Cancelled';
+                        if (auth()->check()) {
+                            $inv->updated_by = auth()->id();
+                        }
                         $inv->save();
+                        if (function_exists('logActivity')) {
+                            logActivity('Update Order Status', "Website order #{$order->order_no} (Invoice #{$inv->invoice_no}) status changed from '{$oldInvStatus}' to 'Cancelled'", $inv);
+                        }
                     }
                 }
                 $order->update([
@@ -662,10 +669,15 @@ class WebsiteOrderController extends Controller
                     $invoice->source_link = $order->order_no;
                     $invoice->status = 1;
                     $invoice->created_by = auth()->id() ?? 1;
+                    $invoice->updated_by = auth()->id() ?? 1;
                     if (\Illuminate\Support\Facades\Schema::hasColumn('invoices', 'stock_mode')) {
                         $invoice->stock_mode = $rawStockMode;
                     }
                     $invoice->save();
+
+                    if (function_exists('logActivity')) {
+                        logActivity('Approve Website Order', "Website order #{$order->order_no} approved -> Invoice #{$invoice->invoice_no}", $invoice);
+                    }
 
                     // Create InvoiceItems and deduct FIFO stock
                     foreach ($order->items as $item) {
@@ -730,10 +742,24 @@ class WebsiteOrderController extends Controller
         }
 
         // Other status changes (processing, good_no_response, no_response, advance_payment, on_hold, delivered, cancelled)
+        $oldOrderStatus = $order->order_status ?: $order->status;
         $order->update([
             'status' => $newStatus,
             'order_status' => ucfirst($newStatus),
         ]);
+
+        if (!empty($order->invoice_id)) {
+            $linkedInv = Invoice::find($order->invoice_id);
+            if ($linkedInv) {
+                if (auth()->check()) {
+                    $linkedInv->updated_by = auth()->id();
+                    $linkedInv->saveQuietly();
+                }
+                if (function_exists('logActivity')) {
+                    logActivity('Update Order Status', "Website order #{$order->order_no} status changed from '{$oldOrderStatus}' to '" . ucfirst($newStatus) . "'", $linkedInv);
+                }
+            }
+        }
 
         $statusLabels = [
             'processing' => 'Processing',

@@ -183,6 +183,15 @@
                                 </select>
                             </div>
                             <div class="col-md col-12 mt-1">
+                                <select name="user_id" id="" class="select2">
+                                    <option value="">{{ __('Select User') }}</option>
+                                    @foreach ($allUsers ?? [] as $u)
+                                        <option value="{{ $u->id }}" {{ ($user_id ?? '') == $u->id ? 'selected' : '' }}>
+                                            {{ $u->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md col-12 mt-1">
                                 <input type="text" placeholder="{{ __('Enter IMEI') }}" name="imei"
                                     value="{{ $imei }}" class="form-control">
                             </div>
@@ -206,6 +215,7 @@
                                     <th> {{ __('Total Amount') }} </th>
                                     <th> {{ __('Total Paid') }} </th>
                                     <th> {{ __('Total Due') }} </th>
+                                    <th> {{ __('Created By') }} </th>
                                     <th> {{ __('Status') }} </th>
                                     <th class="header_style_right"> {{ __('Action') }} </th>
                                 </tr>
@@ -257,6 +267,11 @@
                                         <td>{{ $data->total_amount }}</td>
                                         <td>{{ $data->total_paid }}</td>
                                         <td>{{ $data->total_due }}</td>
+                                        <td>
+                                            <span class="badge badge-light border text-dark" style="font-size: 11px;">
+                                                {{ $data->user?->name ?? 'N/A' }}
+                                            </span>
+                                        </td>
                                         <td>
                                             @if ($data->status == 0)
                                                 <span class="badge badge-warning">{{ __('Due') }}</span>
@@ -334,7 +349,7 @@
                                      </tr>
                                 @empty
                                      <tr>
-                                         <td colspan="9" class="text-center text-danger no_data_style">{{ __('No Invoice Found') }}
+                                         <td colspan="10" class="text-center text-danger no_data_style">{{ __('No Invoice Found') }}
                                          </td>
                                      </tr>
                                 @endforelse
@@ -345,7 +360,7 @@
                                      <td> <strong class="text-white ">{{ number_format($total_amt, 2) }} </strong></td>
                                      <td> <strong class="text-white ">{{ number_format($total_paid, 2) }} </strong></td>
                                      <td> <strong class="text-white ">{{ number_format($total_due, 2) }} </strong></td>
-                                     <td colspan="2" class="header_style_right"></td>
+                                     <td colspan="3" class="header_style_right"></td>
                                  </tr>
                              </tfoot>
                         </table>

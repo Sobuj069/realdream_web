@@ -40,6 +40,7 @@ class InvoiceController extends Controller
         $data['supplier_id'] = $request->supplier_id;
         $data['category_id'] = $request->category_id;
         $data['sub_category_id'] = $request->sub_category_id;
+        $data['user_id'] = $request->user_id;
         $data['imei'] = $request->imei;
         $data['startDate'] = $request->startDate;
         $data['endDate'] = $request->endDate;
@@ -50,6 +51,7 @@ class InvoiceController extends Controller
         $data['bankAccount'] = BankAccount::Where('status', 1)->orderBy('id', 'asc')->get();
         $data['allCategory'] = Category::orderBy('name', 'asc')->get();
         $data['allSubCategory'] = $request->category_id ? SubCategory::where('category_id', $request->category_id)->orderBy('name', 'asc')->get() : SubCategory::orderBy('name', 'asc')->get();
+        $data['allUsers'] = \App\Models\User::orderBy('name', 'asc')->get(['id', 'name']);
 
         $userBranchId = auth()->user()->branch_id;
         $filterBranchId = session('branch_filter_id', null);
@@ -126,6 +128,10 @@ class InvoiceController extends Controller
             $this->applySupplierFilter($query, $request->supplier_id);
         }
 
+        if ($request->filled('user_id')) {
+            $query->where('created_by', $request->user_id);
+        }
+
         if ($request->imei) {
             $imei = $request->imei;
             $query->whereHas('invoiceItems', function ($q) use ($imei) {
@@ -152,6 +158,7 @@ class InvoiceController extends Controller
             'imei' => $request->imei,
             'invoice_no' => $request->invoice_no,
             'product_id' => $request->product_id,
+            'user_id' => $request->user_id,
         ]);
         $invoicessss = Invoice::orderBy('created_at', 'desc')->get();  // Get all invoices
         $latestInvoice = $invoicessss->first();
@@ -208,8 +215,16 @@ class InvoiceController extends Controller
      */
     protected function buildOnlineSaleBaseQuery(Request $request)
     {
-        $query = Invoice::with(['customer', 'user', 'returns', 'platform', 'bankTransactions', 'websiteOrder'])
-            ->where('sale_type', 'Online');
+        $query = Invoice::with([
+            'customer',
+            'user',
+            'updatedBy',
+            'returns',
+            'platform',
+            'bankTransactions',
+            'websiteOrder',
+            'statusActivityLogs.user',
+        ])->where('sale_type', 'Online');
 
         // Date range filter
         if ($request->filled('startDate') && $request->filled('endDate')) {
@@ -274,6 +289,33 @@ class InvoiceController extends Controller
         // Supplier filter
         if ($request->filled('supplier_id')) {
             $this->applySupplierFilter($query, $request->supplier_id);
+        }
+
+        // Combined User filter: created the sale OR updated/approved/rejected/changed order status
+        if ($request->filled('user_id')) {
+            $filterUserId = (int) $request->user_id;
+            $statusActions = [
+                'Create Invoice',
+                'Approve Website Order',
+                'Approve Web Order',
+                'Update Order Status',
+                'Reject Order',
+                'Cancel Order',
+                'Scan To Update',
+                'Scan To Return (Manual/Partial)',
+                'Send to Courier',
+                'Sync Courier Status',
+                'Return Product',
+                'Update Invoice',
+            ];
+            $query->where(function ($uq) use ($filterUserId, $statusActions) {
+                $uq->where('created_by', $filterUserId)
+                   ->orWhere('updated_by', $filterUserId)
+                   ->orWhereHas('activityLogs', function ($aq) use ($filterUserId, $statusActions) {
+                       $aq->where('user_id', $filterUserId)
+                          ->whereIn('action', $statusActions);
+                   });
+            });
         }
 
         // Platform / WooCommerce filter
@@ -430,11 +472,13 @@ class InvoiceController extends Controller
         $data['product_id'] = $request->product_id;
         $data['category_id'] = $request->category_id;
         $data['supplier_id'] = $request->supplier_id;
+        $data['user_id'] = $request->user_id;
         $data['status'] = $request->query('status', 'all');
         $data['platform_id'] = $request->platform_id;
         $data['order_source'] = $request->input('order_source', 'all');
         $data['allCategory'] = Category::orderBy('name', 'asc')->get();
         $data['allSupplier'] = \App\Models\Supplier::orderBy('name', 'asc')->get();
+        $data['allUsers'] = \App\Models\User::orderBy('name', 'asc')->get(['id', 'name']);
 
         // Auto clear due for any Online invoices that are Delivered but still have pending due
         $deliveredDueInvoices = Invoice::where('sale_type', 'Online')
@@ -672,7 +716,8 @@ class InvoiceController extends Controller
             'Courier',
             'Consignment ID',
             'Courier Status',
-            'Created By'
+            'Created By',
+            'Approved / Status By'
         ];
         fputcsv($handle, $headers);
 
@@ -714,7 +759,8 @@ class InvoiceController extends Controller
                 $inv->courier_type ?? 'Steadfast',
                 $formattedConsignment,
                 $inv->order_status ?? 'Pending',
-                $inv->user?->name ?? 'N/A'
+                $inv->user?->name ?? 'N/A',
+                $inv->statusActivityLogs?->first()?->user?->name ?? ($inv->updatedBy?->name ?? '')
             ];
             fputcsv($handle, $row);
         }
@@ -820,6 +866,9 @@ class InvoiceController extends Controller
                     }
                     $inv->order_status = 'In Courier';
                     $inv->status = 1;
+                    if (auth()->check()) {
+                        $inv->updated_by = auth()->id();
+                    }
                     $inv->save();
                     if (function_exists('syncInvoiceStockForStatusChange')) {
                         syncInvoiceStockForStatusChange($inv, 'In Courier', $oldStatus);
@@ -836,6 +885,9 @@ class InvoiceController extends Controller
                         $inv->status = 1;
                     }
                     $inv->order_status = $status;
+                    if (auth()->check()) {
+                        $inv->updated_by = auth()->id();
+                    }
                     $inv->save();
                     if (function_exists('syncInvoiceStockForStatusChange')) {
                         syncInvoiceStockForStatusChange($inv, $status, $oldStatus);
@@ -3059,6 +3111,9 @@ class InvoiceController extends Controller
                 if (empty($inv->order_status)) {
                     $inv->order_status = 'RTS';
                 }
+                if (auth()->check()) {
+                    $inv->updated_by = auth()->id();
+                }
                 $inv->save();
                 logActivity('Send to Courier', "Invoice #{$inv->invoice_no} sent to Steadfast Courier (Consignment: {$inv->consignment_id}, COD: {$codAmount}, Status: {$inv->order_status})", $inv);
                 return [
@@ -3494,6 +3549,9 @@ class InvoiceController extends Controller
             }
             $invoice->order_status = 'In Courier';
             $invoice->status = 1;
+            if (auth()->check()) {
+                $invoice->updated_by = auth()->id();
+            }
             $invoice->save();
         } else {
             $normScanStatus = strtolower(trim((string)$newStatus));
@@ -3505,6 +3563,9 @@ class InvoiceController extends Controller
                 $invoice->status = 1;
             }
             $invoice->order_status = $newStatus;
+            if (auth()->check()) {
+                $invoice->updated_by = auth()->id();
+            }
             $invoice->save();
         }
 

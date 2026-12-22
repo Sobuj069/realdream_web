@@ -582,6 +582,7 @@
                             $products = App\Models\Product::get();
                             $categories = $allCategory ?? App\Models\Category::orderBy('name', 'asc')->get();
                             $suppliers = $allSupplier ?? App\Models\Supplier::orderBy('name', 'asc')->get();
+                            $users = $allUsers ?? App\Models\User::orderBy('name', 'asc')->get(['id', 'name']);
                         @endphp
                         <div class="row align-items-center mb-3">
                             <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 mb-2">
@@ -623,7 +624,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-xl-3 col-lg-4 col-md-4 col-sm-6 mb-2">
+                            <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 mb-2">
                                 <select name="customer_id" class="form-control select2" style="height: 38px;">
                                     <option value="">Select Customer</option>
                                     @foreach ($customers as $item)
@@ -633,14 +634,24 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-xl-3 col-lg-4 col-md-4 col-sm-6 mb-2">
+                            <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 mb-2">
+                                <select name="user_id" class="form-control select2" style="height: 38px;" title="Filter by creator, approver, or status changer">
+                                    <option value="">Select User (Creator / Status)</option>
+                                    @foreach ($users as $u)
+                                        <option value="{{ $u->id }}" {{ ($user_id ?? '') == $u->id ? 'selected' : '' }}>
+                                            {{ $u->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 mb-2">
                                 <select name="order_source" class="form-control" style="height: 38px; font-weight: 600; border-radius: 4px;">
                                     <option value="all" {{ ($order_source ?? 'all') == 'all' ? 'selected' : '' }}>All (Website + Manual)</option>
                                     <option value="website" {{ ($order_source ?? '') == 'website' ? 'selected' : '' }}>Website Orders</option>
                                     <option value="manual" {{ ($order_source ?? '') == 'manual' ? 'selected' : '' }}>Manual Orders (Online POS)</option>
                                 </select>
                             </div>
-                            <div class="col-xl-2 col-lg-4 col-md-4 col-sm-12 mb-2 d-flex" style="gap: 6px;">
+                            <div class="col-xl-2 col-lg-3 col-md-4 col-sm-12 mb-2 d-flex" style="gap: 6px;">
                                 <button type="submit" class="btn btn-primary font-weight-bold flex-fill" style="height: 38px;">
                                     Search
                                 </button>
@@ -750,6 +761,7 @@
                                     <input type="hidden" name="product_id" value="{{ $product_id }}">
                                     <input type="hidden" name="category_id" value="{{ $category_id ?? '' }}">
                                     <input type="hidden" name="supplier_id" value="{{ $supplier_id ?? '' }}">
+                                    <input type="hidden" name="user_id" value="{{ $user_id ?? '' }}">
                                     <input type="hidden" name="platform_id" value="{{ $platform_id }}">
                                     <input type="hidden" name="order_source" value="{{ $order_source ?? 'all' }}">
                                     <input type="hidden" name="invoice_no" value="{{ $invoice_no ?? '' }}">
@@ -854,7 +866,7 @@
                                     <th>Return Amount</th>
                                     <th>Consignment ID</th>
                                     <th>Courier Status</th>
-                                    <th>Create By</th>
+                                    <th>User / Action By</th>
                                     <th>Action</th>
                                 </tr>
                             </thead>
@@ -998,7 +1010,24 @@
                                                 </button>
                                             </div>
                                         </td>
-                                        <td>{{ $data->user->name ?? 'Admin' }}</td>
+                                        <td style="font-size: 11px; line-height: 1.4;">
+                                            <div title="{{ __('Created By') }}">
+                                                <span class="text-muted">{{ __('Created') }}:</span>
+                                                <strong class="text-dark">{{ $data->user?->name ?? 'Admin' }}</strong>
+                                            </div>
+                                            @php
+                                                $latestStatusLog = $data->statusActivityLogs?->first();
+                                                $statusUserName = $latestStatusLog?->user?->name ?? $data->updatedBy?->name;
+                                                $statusActionLabel = $latestStatusLog?->action ?? ($data->updatedBy ? 'Updated' : null);
+                                            @endphp
+                                            @if(!empty($statusUserName))
+                                                <div class="mt-1" title="{{ $latestStatusLog?->description ?? $statusActionLabel }}">
+                                                    <span class="badge badge-light border text-primary" style="font-size: 10px; font-weight: 600;">
+                                                        {{ $statusActionLabel }}: {{ $statusUserName }}
+                                                    </span>
+                                                </div>
+                                            @endif
+                                        </td>
                                         <td class="table_data_style_right text-center" style="white-space: nowrap;">
                                             <div class="d-inline-flex align-items-center justify-content-center" style="gap: 4px;">
                                                 <button type="button" class="btn btn-sm" style="background:#f59e0b; color:#fff; font-size:11px; font-weight:700; padding:4px 8px; border-radius:6px;" onclick="viewOrderNote({{ $data->id }}, '{{ addslashes($data->note ?? '') }}')" title="Note">
@@ -1681,7 +1710,7 @@
             }
 
             if (isSelectAllPagesActive) {
-                var printUrl = `{{ route('invoice.bulk-print') }}?select_all_pages=1&filter_status={{ urlencode($curStatus) }}&startDate={{ urlencode($startDate ?? '') }}&endDate={{ urlencode($endDate ?? '') }}&customer_id={{ urlencode($customer_id ?? '') }}&product_id={{ urlencode($product_id ?? '') }}&category_id={{ urlencode($category_id ?? '') }}&supplier_id={{ urlencode($supplier_id ?? '') }}&order_source={{ urlencode($order_source ?? 'all') }}&platform_id={{ urlencode($platform_id ?? '') }}&invoice_no={{ urlencode($invoice_no ?? '') }}&barcode={{ urlencode($barcode ?? ($invoice_no ?? '')) }}`;
+                var printUrl = `{{ route('invoice.bulk-print') }}?select_all_pages=1&filter_status={{ urlencode($curStatus) }}&startDate={{ urlencode($startDate ?? '') }}&endDate={{ urlencode($endDate ?? '') }}&customer_id={{ urlencode($customer_id ?? '') }}&product_id={{ urlencode($product_id ?? '') }}&category_id={{ urlencode($category_id ?? '') }}&supplier_id={{ urlencode($supplier_id ?? '') }}&user_id={{ urlencode($user_id ?? '') }}&order_source={{ urlencode($order_source ?? 'all') }}&platform_id={{ urlencode($platform_id ?? '') }}&invoice_no={{ urlencode($invoice_no ?? '') }}&barcode={{ urlencode($barcode ?? ($invoice_no ?? '')) }}`;
                 window.open(printUrl, '_blank');
                 return;
             }
@@ -1928,6 +1957,7 @@
                 product_id: '{{ $product_id }}',
                 category_id: '{{ $category_id ?? '' }}',
                 supplier_id: '{{ $supplier_id ?? '' }}',
+                user_id: '{{ $user_id ?? '' }}',
                 platform_id: '{{ $platform_id }}',
                 order_source: '{{ $order_source ?? "all" }}',
                 barcode: '{{ $barcode ?? ($invoice_no ?? '') }}',
@@ -2143,6 +2173,7 @@
                 product_id: '{{ $product_id }}',
                 category_id: '{{ $category_id ?? '' }}',
                 supplier_id: '{{ $supplier_id ?? '' }}',
+                user_id: '{{ $user_id ?? '' }}',
                 platform_id: '{{ $platform_id }}',
                 order_source: '{{ $order_source ?? "all" }}',
                 barcode: '{{ $barcode ?? ($invoice_no ?? '') }}',
@@ -2237,6 +2268,7 @@
                 product_id: '{{ $product_id }}',
                 category_id: '{{ $category_id ?? '' }}',
                 supplier_id: '{{ $supplier_id ?? '' }}',
+                user_id: '{{ $user_id ?? '' }}',
                 platform_id: '{{ $platform_id }}',
                 order_source: '{{ $order_source ?? "all" }}',
                 barcode: '{{ $barcode ?? ($invoice_no ?? '') }}',
