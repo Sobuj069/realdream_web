@@ -5,10 +5,17 @@
     @endif
     @php
         $stock_qty = product_stock_check($product);
+        $currency = empty(get_setting('com_currency')) ? 'TK' : get_setting('com_currency');
+        $retailPrice = (float) ($product->selling_price ?? 0);
+        $wholesalePrice = (float) ($product->wholesale_price ?? 0);
     @endphp
     <!-- Start col -->
     <div class="col-6 col-sm-4 col-md-4 col-lg-3 col-xl-3 mb-2">
-        <div class="product-bar productcss product {{ $stock_qty < 1 ? 'out-of-stock' : '' }}" data-value="{{ $product->id }}" style="position:relative; cursor:pointer;">
+        <div class="product-bar productcss product {{ $stock_qty < 1 ? 'out-of-stock' : '' }}"
+             data-value="{{ $product->id }}"
+             data-retail-price="{{ $retailPrice }}"
+             data-wholesale-price="{{ $wholesalePrice > 0 ? $wholesalePrice : $retailPrice }}"
+             style="position:relative; cursor:pointer;">
             @if ($stock_qty < 1)
                 <div class="stock-badge" style="position: absolute; top: 6px; right: 6px; z-index: 1;">
                     <span class="badge badge-danger" style="font-size:9px;">{{ __('Out of Stock') }}</span>
@@ -23,7 +30,14 @@
             <div class="product-body py-2" style="padding: 6px 4px;">
                 <div class="text-center">
                     <h6 class="mt-1 mb-1" style="font-size: 12px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">{{ $product->name }}</h6>
-                    <small class="font-weight-bold d-block">{{ $product->selling_price }} {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}</small>
+                    <small class="font-weight-bold d-block pos-card-price" data-currency="{{ $currency }}">
+                        {{ $retailPrice }} {{ $currency }}
+                    </small>
+                    @if ($wholesalePrice > 0)
+                        <small class="d-block text-primary pos-card-ws-hint" style="font-size: 10px; font-weight: 600;">
+                            WS: {{ $wholesalePrice }} {{ $currency }}
+                        </small>
+                    @endif
                     <small class="stock text-muted d-block" style="font-size: 10px;">{{ __('Stock') }}: {{ $stock_qty }}</small>
                 </div>
             </div>

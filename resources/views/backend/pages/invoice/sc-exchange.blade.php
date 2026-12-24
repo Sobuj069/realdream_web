@@ -546,21 +546,7 @@
         // $('body').addClass('toggle-menu');
         $('#product_search').blur();
 
-        var localData = localStorage.getItem('pos-items') ? JSON.parse(localStorage.getItem('pos-items')) : [];
-
-        function showList() {
-            if (localData.length <= 0) {
-                $("#tbody");
-            } else {
-                localData.forEach((item, index) => {
-                    domPrepend(item, index);
-                });
-            }
-        }
-
-        showList();
-        estimatedAmount();
-
+        // Exchange uses server-rendered invoice items only (never read POS localStorage)
         var cartList = [];
 
         // Helper Functions
@@ -617,26 +603,8 @@
             return parseFloat(main_price + sub_price).toFixed(2);
         }
 
-        // Manage Addition and Removal from LocalStorage
-        function pExist(pid) {
-            let ldata = localStorage.getItem('pos-items') ? JSON.parse(localStorage.getItem('pos-items')) : [];
-            return ldata.some(function(el) {
-                return el.product.id === pid
-            });
-        }
-
-        function storedata(data) {
-            if (localStorage.getItem('pos-items') != null) {
-                cartList = JSON.parse(localStorage.getItem('pos-items'))
-                cartList.push(data);
-            } else {
-                cartList.push(data);
-            }
-            localStorage.setItem('pos-items', JSON.stringify(cartList));
-        }
-
         function addProductToCard(data) {
-            storedata(data);
+            cartList.push(data);
             var x = 0;
             domPrepend(data, x++);
             estimatedAmount();
@@ -701,17 +669,14 @@
             minLength: 0
         });
 
-        $(document).on('click', '.remove-btn', function() {
-            let itemIndex = $(this).attr('data-value');
-            localData.splice(itemIndex, 1);
-            localStorage.removeItem('pos-items');
-            localStorage.setItem('pos-items', JSON.stringify(localData))
-            $(this).parents('tr').remove();
+        $(document).on('click', '.remove-btn', function(e) {
+            e.preventDefault();
+            $(this).closest('tr').remove();
             estimatedAmount();
         });
 
         $("#clearList").on('click', function() {
-            localStorage.removeItem('pos-items');
+            cartList = [];
             $("#tbody").html(empty);
             estimatedAmount();
         });

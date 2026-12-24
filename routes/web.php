@@ -36,6 +36,7 @@ use App\Http\Controllers\Backend\SupplierClaimController;
 use App\Http\Controllers\FacebookFeedController;
 use App\Http\Controllers\Backend\CategoryController;
 use App\Http\Controllers\Backend\SubCategoryController;
+use App\Http\Controllers\Backend\ChildCategoryController;
 use App\Http\Controllers\Backend\CustomerController;
 use App\Http\Controllers\Backend\DiscountGroupController;
 use App\Http\Controllers\Backend\EmployeeController;
@@ -69,6 +70,9 @@ use App\Http\Controllers\Backend\PreOrderController;
 use App\Http\Controllers\Backend\WooCommerceController;
 use App\Http\Controllers\Backend\BannerController;
 use App\Http\Controllers\Backend\WebsiteOrderController;
+use App\Http\Controllers\Backend\CouponController;
+use App\Http\Controllers\Backend\ProductReviewController;
+use App\Http\Controllers\Backend\StorefrontSettingController;
 
 
 
@@ -83,6 +87,7 @@ Route::get('/catalog/{slug}', [FrontendController::class, 'category'])->name('fr
 Route::get('/category/{slug}', [FrontendController::class, 'category']);
 Route::get('/categories/{slug}', [FrontendController::class, 'category']);
 Route::get('/catalog/{category_slug}/{subcategory_slug}', [FrontendController::class, 'subcategory'])->name('frontend.subcategory');
+Route::get('/catalog/{category_slug}/{subcategory_slug}/{child_category_slug}', [FrontendController::class, 'childCategory'])->name('frontend.child-category');
 Route::get('/product-details/{slug}', [FrontendController::class, 'productDetails'])->name('frontend.product.details');
 Route::get('/product-details-info/{slug}', [FrontendController::class, 'productDetails'])->name('frontend.product-details');
 Route::get('/product/{slug}', [FrontendController::class, 'productDetails'])->where('slug', '^(?!(edit|create|search|store|destroy|multiple|update|toggle-|bulk-|save-)).*$');
@@ -96,6 +101,8 @@ Route::get('/order-confirmation/{order_number?}', [FrontendController::class, 'o
 Route::get('/api/order-status/{order_number}', [FrontendController::class, 'checkOrderStatus'])->name('frontend.order-status-check');
 Route::get('/wishlist', [FrontendController::class, 'wishlist'])->name('frontend.wishlist');
 Route::post('/api/meta-capi/track', [FrontendController::class, 'trackCapiEvent'])->name('meta-capi.track');
+Route::post('/api/coupon/apply', [FrontendController::class, 'applyCoupon'])->name('frontend.coupon.apply');
+Route::post('/product/{product}/review', [FrontendController::class, 'submitReview'])->name('frontend.product.review');
 
 // Facebook / Meta Product Catalog XML & CSV Feeds (Dynamic & Real-time)
 Route::get('/facebook-feed.xml', [FacebookFeedController::class, 'xmlFeed'])->name('facebook.feed.xml');
@@ -337,6 +344,10 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified',
     // --------------------> subcategory <--------------------
     Route::get('/get-subcategories-by-category', [SubCategoryController::class, 'getByCategory'])->name('sub-category.by-category');
     Route::resource('sub-category', SubCategoryController::class)->except(['show', 'edit', 'create']);
+
+    // --------------------> child category <--------------------
+    Route::get('/get-child-categories-by-subcategory', [ChildCategoryController::class, 'getBySubCategory'])->name('child-category.by-subcategory');
+    Route::resource('child-category', ChildCategoryController::class)->except(['show', 'edit', 'create']);
 
     // --------------------> color <--------------------
     Route::resource('color', ColorController::class);
@@ -686,6 +697,23 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified',
         Route::post('/website-orders/convert/{id}', 'convertToInvoice')->name('website-orders.convert');
         Route::post('/website-orders/send-to-online', 'sendToOnlineSale')->name('website-orders.send-to-online');
         Route::post('/website-orders/bulk-convert', 'bulkConvertToInvoice')->name('website-orders.bulk-convert');
+    });
+
+    // Coupons / Vouchers CRUD
+    Route::resource('coupon', CouponController::class)->except(['show', 'create', 'edit']);
+
+    // Product Reviews Moderation
+    Route::controller(ProductReviewController::class)->group(function () {
+        Route::get('/reviews', 'index')->name('review.index');
+        Route::post('/reviews', 'store')->name('review.store');
+        Route::post('/reviews/{id}/toggle', 'toggleStatus')->name('review.toggle');
+        Route::delete('/reviews/{id}', 'destroy')->name('review.destroy');
+    });
+
+    // Storefront Dynamic Settings
+    Route::controller(StorefrontSettingController::class)->group(function () {
+        Route::get('/storefront-settings', 'index')->name('storefront.settings');
+        Route::post('/storefront-settings', 'update')->name('storefront.settings.update');
     });
 
 });

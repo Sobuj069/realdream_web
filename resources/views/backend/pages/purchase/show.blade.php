@@ -133,19 +133,28 @@
                                     <tr>
                                         <td>{{ $index + 1 }}</td>
                                         <td>
-                                            <strong>{{ $item->product?->name }}</strong>
-                                            @if ($item->is_return == 1)
-                                                <span class="badge badge-danger ml-1">{{ __('Return') }}</span>
-                                            @endif
-                                            @if ($item->product_variation_id != null)
-                                                <br><small class="text-muted">Variation: {{ $item->product_variation?->size?->size }}-{{ $item->product_variation?->color?->color }}</small>
-                                            @endif
-                                            @if (!empty($item->imei))
-                                                <br><small class="text-muted">IMEI: {{ str_replace("\n", ", ", $item->imei) }}</small>
-                                            @endif
-                                            @if($item->warranty_value)
-                                                <br><small class="text-muted">Warranty: {{ $item->warranty_value }} {{ $item->warranty_unit }}</small>
-                                            @endif
+                                            @php
+                                                $pItemVar = $item->product_variation_id ? \App\Models\ProductVariation::with(['size', 'color'])->find($item->product_variation_id) : null;
+                                                $pItemImg = $pItemVar ? $pItemVar->image_url : ($item->product?->thumbnail_url ?? asset('backend/images/no_images.png'));
+                                            @endphp
+                                            <div class="d-flex align-items-center" style="gap: 10px;">
+                                                <img src="{{ $pItemImg }}" alt="" class="rounded border" style="width: 44px; height: 44px; object-fit: cover; flex-shrink: 0; background: #fff;">
+                                                <div>
+                                                    <strong>{{ $item->product?->name }}</strong>
+                                                    @if ($item->is_return == 1)
+                                                        <span class="badge badge-danger ml-1">{{ __('Return') }}</span>
+                                                    @endif
+                                                    @if ($pItemVar)
+                                                        <br><small class="text-muted">Variation: {{ $pItemVar->size?->size }}-{{ $pItemVar->color?->color }}</small>
+                                                    @endif
+                                                    @if (!empty($item->imei))
+                                                        <br><small class="text-muted">IMEI: {{ str_replace("\n", ", ", $item->imei) }}</small>
+                                                    @endif
+                                                    @if($item->warranty_value)
+                                                        <br><small class="text-muted">Warranty: {{ $item->warranty_value }} {{ $item->warranty_unit }}</small>
+                                                    @endif
+                                                </div>
+                                            </div>
                                         </td>
                                         <td>{{ $qty_str }}</td>
                                         <td>{{ number_format($item->rate, 2) }}</td>

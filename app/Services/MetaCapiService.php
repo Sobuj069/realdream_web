@@ -27,7 +27,7 @@ class MetaCapiService
         if (!empty($envId)) {
             return trim($envId);
         }
-        return '28625456847108675';
+        return '';
     }
 
     /**

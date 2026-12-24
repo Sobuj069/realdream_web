@@ -149,7 +149,7 @@ class FacebookFeedController extends Controller
             ]);
         }
 
-        $siteName = function_exists('get_setting') && get_setting('system_name') ? get_setting('system_name') : 'CAMERA BD';
+        $siteName = function_exists('get_setting') && get_setting('com_name') ? get_setting('com_name') : 'Real Dream';
         $siteUrl = url('/');
 
         $products = $this->getProductQuery($request)->get();
@@ -166,7 +166,7 @@ class FacebookFeedController extends Controller
         $xml->writeAttribute('version', '2.0');
 
         $xml->startElement('channel');
-        $xml->writeElement('title', $siteName . ' - Pro Cine & Audio Product Catalog');
+        $xml->writeElement('title', $siteName . ' - Product Catalog');
         $xml->writeElement('link', $siteUrl);
         $xml->writeElement('description', 'Official Dynamic Facebook & Instagram Product Feed for ' . $siteName);
 
@@ -345,7 +345,7 @@ class FacebookFeedController extends Controller
     public function csvFeed(Request $request)
     {
         $products = $this->getProductQuery($request)->get();
-        $siteName = function_exists('get_setting') && get_setting('system_name') ? get_setting('system_name') : 'CAMERA BD';
+        $siteName = function_exists('get_setting') && get_setting('com_name') ? get_setting('com_name') : 'Real Dream';
 
         $handle = fopen('php://memory', 'r+');
 

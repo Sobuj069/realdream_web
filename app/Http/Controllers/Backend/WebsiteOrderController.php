@@ -1351,11 +1351,11 @@ class WebsiteOrderController extends Controller
         $idx = 1;
         if (!empty($order->items)) {
             foreach ($order->items as $item) {
-                $brandName = $item->product?->brand?->name ?? (get_setting('com_name') ?: 'CAMERA BD');
+                $brandName = $item->product?->brand?->name ?? (get_setting('com_name') ?: 'Real Dream');
                 $dlItems[] = [
                     'item_id' => (string)($item->product_code ?: ($item->product_barcode ?: ($item->product_id ?: ''))),
                     'item_name' => $item->product_name ?: 'Product',
-                    'affiliation' => get_setting('com_name') ?: 'CAMERA BD',
+                    'affiliation' => get_setting('com_name') ?: 'Real Dream',
                     'currency' => 'BDT',
                     'index' => $idx++,
                     'item_brand' => $brandName,

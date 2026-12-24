@@ -15,10 +15,11 @@ class CategoryNavService
      */
     public static function getMegaMenuCategories()
     {
-        return \Illuminate\Support\Facades\Cache::remember('mega_menu_categories_v2', 86400, function () {
-            // 1. Fetch all real categories with their subcategories from database (excluding system 'General' category)
+        $cacheHostKey = md5(request()->getSchemeAndHttpHost());
+        return \Illuminate\Support\Facades\Cache::remember('mega_menu_categories_v4_' . $cacheHostKey, 86400, function () {
+            // 1. Fetch all real categories with their subcategories & child categories from database (excluding system 'General' category)
             try {
-                $dbCategories = Category::with('subCategories')
+                $dbCategories = Category::with(['subCategories.childCategories'])
                     ->where('id', '!=', 1)
                     ->where('name', '!=', 'General')
                     ->orderBy('is_top', 'desc')
@@ -58,6 +59,18 @@ class CategoryNavService
                 if ($cat->subCategories && $cat->subCategories->isNotEmpty()) {
                     foreach ($cat->subCategories as $dbSub) {
                         $subSlug = Str::slug($dbSub->name);
+                        $childList = [];
+                        if ($dbSub->childCategories && $dbSub->childCategories->isNotEmpty()) {
+                            foreach ($dbSub->childCategories as $dbChild) {
+                                $childSlug = !empty($dbChild->slug) ? $dbChild->slug : Str::slug($dbChild->name);
+                                $childList[] = [
+                                    'id' => $dbChild->id,
+                                    'name' => $dbChild->name,
+                                    'slug' => $childSlug,
+                                    'url' => route('frontend.child-category', [$slug, $subSlug, $childSlug]),
+                                ];
+                            }
+                        }
                         $subList[] = [
                             'id' => $dbSub->id,
                             'name' => $dbSub->name,
@@ -66,6 +79,7 @@ class CategoryNavService
                             'icon_color' => '#006241',
                             'image' => null,
                             'url' => route('frontend.subcategory', [$slug, $subSlug]),
+                            'child_categories' => $childList,
                         ];
                     }
                 }

@@ -86,6 +86,22 @@
                                         </div>
                                     </div>
                                 </div>
+                                {{-- Child Category --}}
+                                <div class="mt-2 col-md-6">
+                                    <div class="row align-items-end">
+                                        <div class="col-10 pr-0">
+                                            <label for="child_category_id" class="form-label fw-bold mb-1">{{ __('Child Category') }}</label>
+                                            <select class="select2" name="child_category_id" id="childCategoryId">
+                                                <option selected value="">{{ __('Select Child Category') }}</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-2 pl-1">
+                                            <a href="{{ route('child-category.index') }}" target="_blank" type="button" class="btn extra_btn mb-0 shadow-sm">
+                                                <i class="feather icon-plus"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
                             @endif
                             {{-- Brand --}}
                             <div class="mt-2 col-md-6">
@@ -178,19 +194,39 @@
                                     </div>
                                     <div class="errors">{{ $errors->has('color') ? $errors->first('color') : '' }}</div>
                                 </div>
+
+                                {{-- Dynamic Variation-wise Image Uploader --}}
+                                <div class="mt-3 col-md-12 d-none" id="variation_images_section">
+                                    <div class="card border" style="border-radius: 8px; background: #f8fafc; border-color: #cbd5e1 !important;">
+                                        <div class="card-header py-2 d-flex align-items-center justify-content-between" style="background: #f1f5f9; border-bottom: 1px solid #cbd5e1;">
+                                            <span class="font-weight-bold text-dark font-13">
+                                                <i class="feather icon-image mr-1 text-primary"></i> {{ __('Variation-wise Images (ভ্যারিয়েশন অনুযায়ী ছবি)') }}
+                                            </span>
+                                            <span class="badge badge-primary font-11" id="variation_images_count">0 {{ __('variations') }}</span>
+                                        </div>
+                                        <div class="card-body p-3">
+                                            <small class="text-muted d-block mb-2">{{ __('Upload a specific image for each Size/Color variation. These images will appear on Product Details, POS & Purchase.') }}</small>
+                                            <div class="row" id="variation_images_grid"></div>
+                                        </div>
+                                    </div>
+                                </div>
                             @endif
 
                             {{-- Price --}}
-                            <div class="mt-2 col-md-6">
+                            <div class="mt-2 col-md-4">
                                 <label for="purchase_price" class="form-label fw-bold">{{ __('Purchase Price *') }}</label>
                                 <input type="number" step="any" class="form-control" name="purchase_price" id="purchase_price" placeholder="0.00">
                                 <div class="errors">
                                     {{ $errors->has('purchase_price') ? $errors->first('purchase_price') : '' }}
                                 </div>
                             </div>
-                            <div class="mt-2 col-md-6">
-                                <label class="form-label fw-bold">{{ __('Sale Price *') }}</label>
+                            <div class="mt-2 col-md-4">
+                                <label class="form-label fw-bold">{{ __('Retail Sale Price *') }}</label>
                                 <input type="number" step="any" class="form-control" name="dis_selling_price" id="selling_price" placeholder="0.00">
+                            </div>
+                            <div class="mt-2 col-md-4">
+                                <label class="form-label fw-bold text-primary">{{ __('Wholesale Price (পাইকারি মূল্য)') }}</label>
+                                <input type="number" step="any" class="form-control" name="wholesale_price" id="wholesale_price" value="{{ old('wholesale_price', 0) }}" placeholder="0.00">
                             </div>
 
                             <div class="mt-2 col-md-6">
@@ -199,7 +235,7 @@
                             </div>
 
                             <div class="mt-2 col-md-6">
-                                <label class="form-label fw-bold">{{ __('Discount Price *') }}</label>
+                                <label class="form-label fw-bold">{{ __('Retail Final Price (After Discount) *') }}</label>
                                 <input type="number" step="any" class="form-control" name="selling_price" id="discount_price"
                                     readonly placeholder="0.00">
 
@@ -687,6 +723,79 @@
     </script>
 
     <script type="text/javascript">
+        // ----------------- VARIATION-WISE IMAGE GRID (CREATE) -----------------
+        function rebuildVariationImageGrid() {
+            const sizes = [];
+            $('select.product_size option:selected').each(function() {
+                if ($(this).val()) sizes.push({ id: $(this).val(), text: $(this).text().trim() });
+            });
+            const colors = [];
+            $('select.product_color option:selected').each(function() {
+                if ($(this).val()) colors.push({ id: $(this).val(), text: $(this).text().trim() });
+            });
+
+            const $section = $('#variation_images_section');
+            const $grid = $('#variation_images_grid');
+            if (!$section.length || !$grid.length) return;
+
+            const combos = [];
+            if (sizes.length && colors.length) {
+                sizes.forEach(s => colors.forEach(c => combos.push({ key: s.id + '_' + c.id, label: s.text + ' / ' + c.text })));
+            } else if (sizes.length) {
+                sizes.forEach(s => combos.push({ key: s.id + '_0', label: 'Size: ' + s.text }));
+            } else if (colors.length) {
+                colors.forEach(c => combos.push({ key: '0_' + c.id, label: 'Color: ' + c.text }));
+            }
+
+            if (combos.length === 0) {
+                $section.addClass('d-none');
+                $grid.empty();
+                return;
+            }
+
+            $section.removeClass('d-none');
+            $('#variation_images_count').text(combos.length + ' variation' + (combos.length > 1 ? 's' : ''));
+
+            const validKeys = combos.map(c => c.key);
+            $grid.find('.var-img-card').each(function() {
+                if (!validKeys.includes($(this).attr('data-var-key'))) {
+                    $(this).remove();
+                }
+            });
+
+            combos.forEach(c => {
+                if ($grid.find(`.var-img-card[data-var-key="${c.key}"]`).length === 0) {
+                    const cardHtml = `
+                        <div class="col-6 col-sm-4 col-md-3 mb-2 var-img-card" data-var-key="${c.key}">
+                            <div class="border rounded bg-white p-2 h-100 text-center shadow-xs">
+                                <div class="badge badge-dark mb-2 d-block text-truncate" title="${c.label}" style="font-size: 11px;">${c.label}</div>
+                                <div class="mb-2 d-flex align-items-center justify-content-center bg-light rounded border" style="height: 84px; overflow: hidden;">
+                                    <img class="var-preview-img" src="{{ asset('backend/images/no_images.png') }}" style="max-height: 80px; max-width: 100%; object-fit: contain; opacity: 0.65;">
+                                </div>
+                                <label class="btn btn-xs btn-outline-primary btn-block mb-0" style="cursor: pointer; font-size: 11px;">
+                                    <i class="feather icon-upload mr-1"></i> {{ __('Choose Image') }}
+                                    <input type="file" name="variation_images[${c.key}]" accept="image/*" class="d-none var-img-input">
+                                </label>
+                            </div>
+                        </div>
+                    `;
+                    $grid.append(cardHtml);
+                }
+            });
+        }
+
+        $(document).on('change', 'select.product_size, select.product_color', rebuildVariationImageGrid);
+        $(document).on('change', '.var-img-input', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const $img = $(this).closest('.var-img-card').find('.var-preview-img');
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                $img.attr('src', evt.target.result).css('opacity', '1');
+            };
+            reader.readAsDataURL(file);
+        });
+
         // ----------------- 1. THUMBNAIL / MAIN COVER HANDLER -----------------
         $('#product_thumbnail').on('change', function(e) {
             const file = e.target.files[0];
@@ -1001,10 +1110,14 @@
                 });
             });
 
-            // Dynamic Subcategory population
+            // Dynamic Subcategory & Child Category population
             $('#categoryId').on('change', function() {
                 var category_id = $(this).val();
                 var $subSelect = $('#subCategoryId');
+                var $childSelect = $('#childCategoryId');
+                if ($childSelect.length) {
+                    $childSelect.empty().append('<option value="">{{ __("Select Child Category") }}</option>').trigger('change');
+                }
                 if ($subSelect.length) {
                     if (category_id) {
                         $.ajax({
@@ -1021,6 +1134,29 @@
                         });
                     } else {
                         $subSelect.empty().append('<option value="">{{ __("Select Sub Category") }}</option>').trigger('change');
+                    }
+                }
+            });
+
+            $('#subCategoryId').on('change', function() {
+                var sub_category_id = $(this).val();
+                var $childSelect = $('#childCategoryId');
+                if ($childSelect.length) {
+                    if (sub_category_id) {
+                        $.ajax({
+                            url: "{{ route('child-category.by-subcategory') }}",
+                            type: "GET",
+                            data: { sub_category_id: sub_category_id },
+                            success: function(data) {
+                                $childSelect.empty().append('<option value="">{{ __("Select Child Category") }}</option>');
+                                $.each(data, function(key, value) {
+                                    $childSelect.append('<option value="' + value.id + '">' + value.name + '</option>');
+                                });
+                                $childSelect.trigger('change');
+                            }
+                        });
+                    } else {
+                        $childSelect.empty().append('<option value="">{{ __("Select Child Category") }}</option>').trigger('change');
                     }
                 }
             });

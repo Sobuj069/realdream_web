@@ -20,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if (config('app.env') === 'production' || (!empty($_SERVER['HTTP_HOST']) && str_contains($_SERVER['HTTP_HOST'], 'camerabd.com.bd'))) {
+        if (config('app.env') === 'production') {
             \Illuminate\Support\Facades\URL::forceScheme('https');
         }
 
@@ -69,32 +69,31 @@ class AppServiceProvider extends ServiceProvider
         // -------------------------------------------------------------
         // Global Frontend Site Identity & Navigation (Cached)
         // -------------------------------------------------------------
-        view()->composer(['frontend.layouts.master', 'frontend.index'], function ($view) {
+        view()->composer(['frontend.*', 'frontend.layouts.*'], function ($view) {
             $megaMenuCategories = \App\Services\CategoryNavService::getMegaMenuCategories();
 
-            $siteIdentity = \Illuminate\Support\Facades\Cache::remember('frontend_site_identity_v2', 86400, function () {
+            $cacheHostKey = md5(request()->getSchemeAndHttpHost());
+            $siteIdentity = \Illuminate\Support\Facades\Cache::remember('frontend_site_identity_v4_' . $cacheHostKey, 86400, function () {
                 $dbLogo = function_exists('get_setting') ? get_setting('system_logo') : null;
-                if (!empty($dbLogo) && file_exists(public_path('uploads/logo/' . $dbLogo))) {
-                    $siteLogo = asset('uploads/logo/' . $dbLogo);
-                } else {
-                    $siteLogo = 'https://lh3.googleusercontent.com/aida/AEtjO1WL3yj50eBzFp9pSaVx9W_q08fXnv9BRV8n0Z9KyGTpDx2Q2tYGIjq3Hg-sUP4SHnOjyBijq02lvUWUDQrRPEpvL7k30TGQ5V_2wdB60cZJSUYFtVZO33tn7Wye-xcMNBpu1sVLM17INZUbYzW2p195Ma55k9Ak4-DcPbFbSC_DESRlPURONuq-St3d_e0kN_tNadYTj8qwx0sC_jf_Jt7fTidQzeO14StrSB_FhudX13lu5p1ST1WQheo';
-                }
+                $siteLogo = (!empty($dbLogo) && file_exists(public_path('uploads/logo/' . $dbLogo)))
+                    ? asset('uploads/logo/' . $dbLogo)
+                    : null;
 
                 $dbIcon = function_exists('get_setting') ? get_setting('system_icon') : null;
                 if (!empty($dbIcon) && file_exists(public_path('uploads/logo/' . $dbIcon))) {
                     $siteFavicon = asset('uploads/logo/' . $dbIcon);
-                } elseif (!empty($dbLogo) && file_exists(public_path('uploads/logo/' . $dbLogo))) {
-                    $siteFavicon = asset('uploads/logo/' . $dbLogo);
-                } else {
+                } elseif (!empty($siteLogo)) {
                     $siteFavicon = $siteLogo;
+                } else {
+                    $siteFavicon = null;
                 }
 
                 $dbName = function_exists('get_setting') ? get_setting('com_name') : null;
-                $siteName = !empty($dbName) ? $dbName : 'CAMERA BD';
+                $siteName = (!empty($dbName) && stripos($dbName, 'camera bd') === false) ? $dbName : 'Real Dream';
 
                 $rawPhone = function_exists('get_setting') ? get_setting('com_phone') : null;
                 if (empty($rawPhone)) {
-                    $rawPhone = '01352146344';
+                    $rawPhone = '01700000000';
                 }
                 $cleanDigits = preg_replace('/[^0-9]/', '', $rawPhone);
                 if (str_starts_with($cleanDigits, '880')) {
@@ -105,30 +104,94 @@ class AppServiceProvider extends ServiceProvider
                     $whatsappDigits = '880' . $cleanDigits;
                 }
 
-                if (str_starts_with($rawPhone, '+')) {
-                    $sitePhoneFormatted = $rawPhone;
-                } elseif (str_starts_with($rawPhone, '01')) {
-                    $sitePhoneFormatted = '+880-' . substr($rawPhone, 1, 4) . '-' . substr($rawPhone, 5, 3) . '-' . substr($rawPhone, 8);
-                } else {
-                    $sitePhoneFormatted = '+880-' . $rawPhone;
+                $sitePhoneFormatted = $rawPhone;
+
+                $dbAddress = function_exists('get_setting') ? get_setting('com_address') : null;
+                $siteAddress = (!empty($dbAddress) && stripos($dbAddress, 'jamuna future') === false)
+                    ? $dbAddress
+                    : 'Dhaka, Bangladesh';
+
+                $dbEmail = function_exists('get_setting') ? get_setting('com_email') : null;
+                $siteEmail = (!empty($dbEmail) && stripos($dbEmail, 'camerabd') === false)
+                    ? $dbEmail
+                    : 'info@realdream.com.bd';
+
+                try {
+                    $physicalStores = \App\Models\Branch::withoutGlobalScopes()
+                        ->where('status', 1)
+                        ->where('id', '!=', 1)
+                        ->orderBy('id', 'asc')
+                        ->get();
+                } catch (\Throwable $e) {
+                    $physicalStores = collect();
                 }
 
-                $siteAddress = (function_exists('get_setting') && get_setting('com_address')) 
-                    ? get_setting('com_address') 
-                    : 'Jamuna Future park , Level-4 , Block-c , Shop No 012B1';
+                try {
+                    $topCategories = \App\Models\Category::where('is_top', 1)
+                        ->where('id', '!=', 1)
+                        ->where('name', '!=', 'General')
+                        ->orderBy('top_order', 'asc')
+                        ->orderBy('id', 'asc')
+                        ->get();
+                } catch (\Throwable $e) {
+                    $topCategories = collect();
+                }
 
-                $siteEmail = (function_exists('get_setting') && get_setting('com_email'))
-                    ? get_setting('com_email')
-                    : 'camerabd.shop@gmail.com';
+                $siteTagline = (function_exists('get_setting') && get_setting('site_tagline') !== '')
+                    ? get_setting('site_tagline')
+                    : 'EXCLUSIVE COLLECTION';
+                $socialFacebook = function_exists('get_setting') ? trim((string) get_setting('social_facebook')) : '';
+                $socialInstagram = function_exists('get_setting') ? trim((string) get_setting('social_instagram')) : '';
+                $socialYoutube = function_exists('get_setting') ? trim((string) get_setting('social_youtube')) : '';
+                $deliveryInsideDhaka = (function_exists('get_setting') && get_setting('delivery_charge_inside_dhaka') !== '')
+                    ? (float) get_setting('delivery_charge_inside_dhaka')
+                    : 100.0;
+                $deliveryOutsideDhaka = (function_exists('get_setting') && get_setting('delivery_charge_outside_dhaka') !== '')
+                    ? (float) get_setting('delivery_charge_outside_dhaka')
+                    : 150.0;
+                $deliveryNoteText = (function_exists('get_setting') && get_setting('delivery_note_text') !== '')
+                    ? get_setting('delivery_note_text')
+                    : 'Delivery 1-3 Day, Payment In Cash';
+                $deliveryReturnPolicy = function_exists('get_setting') ? get_setting('delivery_return_policy_html') : '';
+                $navCategoryLimit = (function_exists('get_setting') && (int) get_setting('nav_category_limit') > 0)
+                    ? (int) get_setting('nav_category_limit')
+                    : 8;
+                $footerCategoryLimit = (function_exists('get_setting') && (int) get_setting('footer_category_limit') > 0)
+                    ? (int) get_setting('footer_category_limit')
+                    : 10;
+                $heroFallbackEyebrow = (function_exists('get_setting') && get_setting('hero_fallback_eyebrow') !== '')
+                    ? get_setting('hero_fallback_eyebrow')
+                    : 'NEW SEASON ARRIVALS';
+                $heroFallbackSubtitle = (function_exists('get_setting') && get_setting('hero_fallback_subtitle') !== '')
+                    ? get_setting('hero_fallback_subtitle')
+                    : 'Discover curated collections with fast cash-on-delivery across Bangladesh.';
+                $heroFallbackButtonText = (function_exists('get_setting') && get_setting('hero_fallback_button_text') !== '')
+                    ? get_setting('hero_fallback_button_text')
+                    : 'Shop Collection';
 
                 return compact(
                     'siteLogo',
                     'siteFavicon',
                     'siteName',
+                    'siteTagline',
                     'sitePhoneFormatted',
                     'whatsappDigits',
                     'siteAddress',
-                    'siteEmail'
+                    'siteEmail',
+                    'socialFacebook',
+                    'socialInstagram',
+                    'socialYoutube',
+                    'deliveryInsideDhaka',
+                    'deliveryOutsideDhaka',
+                    'deliveryNoteText',
+                    'deliveryReturnPolicy',
+                    'navCategoryLimit',
+                    'footerCategoryLimit',
+                    'heroFallbackEyebrow',
+                    'heroFallbackSubtitle',
+                    'heroFallbackButtonText',
+                    'physicalStores',
+                    'topCategories'
                 );
             });
 
@@ -142,7 +205,8 @@ class AppServiceProvider extends ServiceProvider
         // Homepage Exclusive Data & Banners (Compiled & Cached)
         // -------------------------------------------------------------
         view()->composer('frontend.index', function ($view) {
-            $homepageData = \Illuminate\Support\Facades\Cache::remember('frontend_homepage_sections_v2', 1800, function () {
+            $cacheHostKey = md5(request()->getSchemeAndHttpHost());
+            $homepageData = \Illuminate\Support\Facades\Cache::remember('frontend_homepage_sections_v4_' . $cacheHostKey, 1800, function () {
                 // Fetch active dynamic banners
                 try {
                     $heroMainBanners = \App\Models\Banner::where('position', 'main_hero')
@@ -187,46 +251,32 @@ class AppServiceProvider extends ServiceProvider
                     $allHomepageSections = collect();
                 }
 
-                // 1. Flash Deal section
+                // 1. New Arrival Products (uses admin-assigned flash_deal products if any, otherwise latest 12)
                 $flashDealSec = $allHomepageSections->firstWhere('key', 'flash_deal');
-                $flashDealTitle = $flashDealSec?->name ?: (get_setting('flash_deal_title') ?: 'Broadcast & Studio Flash');
-                $flashDealBadge = $flashDealSec?->badge ?: (get_setting('flash_deal_badge') ?: 'Limited Studio Drops');
-                $flashDealEndDate = get_setting('flash_deal_end_date');
-                $flashDealProducts = $flashDealSec && $flashDealSec->products->isNotEmpty() ? $flashDealSec->products : collect();
-                if ($flashDealProducts->isEmpty()) {
-                    $flashDealProducts = \App\Models\Product::with(['category', 'brand'])
-                        ->where('is_service', 0)
-                        ->where('show_on_website', 1)
-                        ->where('is_flash_deal', 1)
-                        ->orderBy('updated_at', 'desc')
-                        ->take(12)
-                        ->get();
-                    if ($flashDealProducts->isEmpty()) {
-                        $flashDealProducts = \App\Models\Product::with(['category', 'brand'])
-                            ->where('is_service', 0)
-                            ->where('show_on_website', 1)
-                            ->where(function($q) {
-                                $q->where('discount', '>', 0)
-                                  ->orWhere('dis_selling_price', '>', 0);
-                            })
-                            ->orderBy('id', 'desc')
-                            ->take(8)
-                            ->get();
-                        if ($flashDealProducts->isEmpty()) {
-                            $flashDealProducts = \App\Models\Product::with(['category', 'brand'])
-                                ->where('is_service', 0)
-                                ->where('show_on_website', 1)
-                                ->orderBy('id', 'desc')
-                                ->take(8)
-                                ->get();
-                        }
-                    }
+                $flashDealTitle = ($flashDealSec?->name && stripos($flashDealSec->name, 'broadcast') === false && stripos($flashDealSec->name, 'studio') === false)
+                    ? $flashDealSec->name
+                    : 'New Arrival Products';
+                $latestProducts = \App\Models\Product::with(['category', 'brand'])
+                    ->where('is_service', 0)
+                    ->where('show_on_website', 1)
+                    ->orderBy('id', 'desc')
+                    ->take(12)
+                    ->get();
+
+                $newArrivalProducts = ($flashDealSec && $flashDealSec->products->isNotEmpty())
+                    ? $flashDealSec->products->where('show_on_website', 1)->values()
+                    : $latestProducts;
+                if ($newArrivalProducts->isEmpty()) {
+                    $newArrivalProducts = $latestProducts;
                 }
 
-                // 2. Popular Cinema & Creator Gear
+                $flashDealProducts = $newArrivalProducts;
+
+                // 2. Top Selling Products
                 $popularSec = $allHomepageSections->firstWhere('key', 'popular');
-                $popularTitle = $popularSec?->name ?: 'Popular Cinema & Creator Gear';
-                $popularBadge = $popularSec?->badge ?: 'Essentials';
+                $popularTitle = ($popularSec?->name && stripos($popularSec->name, 'cinema') === false)
+                    ? $popularSec->name
+                    : 'Top Selling Products';
                 $popularProducts = $popularSec && $popularSec->products->isNotEmpty() ? $popularSec->products : collect();
                 if ($popularProducts->isEmpty()) {
                     $popularProducts = \App\Models\Product::with(['category', 'brand'])
@@ -241,92 +291,46 @@ class AppServiceProvider extends ServiceProvider
                             ->where('is_service', 0)
                             ->where('show_on_website', 1)
                             ->orderBy('selling_price', 'desc')
-                            ->take(8)
+                            ->take(12)
                             ->get();
                     }
                 }
 
-                // 3. Hollyland Microphone / Audio Spotlight
-                $hollylandSec = $allHomepageSections->firstWhere('key', 'hollyland');
-                $hollylandTitle = $hollylandSec?->name ?: (get_setting('hollyland_section_title') ?: 'Hollyland Microphone');
-                $hollylandBadge = $hollylandSec?->badge ?: (get_setting('hollyland_section_badge') ?: 'FEATURED');
-                $hollylandTag = $hollylandSec?->tag ?: (get_setting('hollyland_section_tag') ?: 'SHOWCASE');
-                $hollylandProducts = $hollylandSec && $hollylandSec->products->isNotEmpty() ? $hollylandSec->products : collect();
-                if ($hollylandProducts->isEmpty()) {
-                    $hollylandProducts = \App\Models\Product::with(['category', 'brand'])
-                        ->where('is_service', 0)
-                        ->where('show_on_website', 1)
-                        ->where('is_hollyland', 1)
-                        ->orderBy('updated_at', 'desc')
+                // 3. Additional Homepage Sections (both custom AND secondary system sections like Featured/Trending)
+                $customHomepageSections = $allHomepageSections->reject(fn($s) => in_array($s->key, ['flash_deal', 'popular'], true))->values();
+
+                // 4. Category-by-Category Product Carousels (robe.com.bd style)
+                $categorySections = collect();
+                try {
+                    $catsWithProducts = \App\Models\Category::where('id', '!=', 1)
+                        ->where('name', '!=', 'General')
+                        ->orderBy('is_top', 'desc')
+                        ->orderBy('top_order', 'asc')
+                        ->orderBy('id', 'asc')
                         ->take(12)
                         ->get();
-                    if ($hollylandProducts->isEmpty()) {
-                        $hollylandProducts = \App\Models\Product::with(['category', 'brand'])
+
+                    foreach ($catsWithProducts as $catItem) {
+                        $catProds = \App\Models\Product::with(['category', 'brand'])
                             ->where('is_service', 0)
                             ->where('show_on_website', 1)
-                            ->where(function($q) {
-                                $q->where('name', 'like', '%hollyland%')
-                                  ->orWhere('name', 'like', '%mic%')
-                                  ->orWhere('name', 'like', '%audio%')
-                                  ->orWhere('name', 'like', '%wireless%')
-                                  ->orWhere('name', 'like', '%lark%');
-                            })
-                            ->take(8)
+                            ->where('category_id', $catItem->id)
+                            ->orderBy('id', 'desc')
+                            ->take(10)
                             ->get();
-                        if ($hollylandProducts->isEmpty()) {
-                            $hollylandProducts = \App\Models\Product::with(['category', 'brand'])
-                                ->where('is_service', 0)
-                                ->where('show_on_website', 1)
-                                ->orderBy('id', 'asc')
-                                ->take(8)
-                                ->get();
+                        if ($catProds->isNotEmpty()) {
+                            $categorySections->push([
+                                'id' => $catItem->id,
+                                'name' => ucwords(strtolower($catItem->name)),
+                                'slug' => \Illuminate\Support\Str::slug($catItem->name),
+                                'image' => $catItem->image_url ?? ($catProds->first()->thumbnail_url ?? null),
+                                'products' => $catProds,
+                            ]);
                         }
                     }
+                } catch (\Throwable $e) {
+                    $categorySections = collect();
                 }
-
-                // 4. Studio Essentials & Power
-                $essentialSec = $allHomepageSections->firstWhere('key', 'essential');
-                $essentialTitle = $essentialSec?->name ?: 'Studio Essentials & Power';
-                $essentialBadge = $essentialSec?->badge ?: 'Top Rated Rigging';
-                $essentialProducts = $essentialSec && $essentialSec->products->isNotEmpty() ? $essentialSec->products : collect();
-                if ($essentialProducts->isEmpty()) {
-                    $essentialProducts = \App\Models\Product::with(['category', 'brand'])
-                        ->where('is_service', 0)
-                        ->where('show_on_website', 1)
-                        ->where('is_essential', 1)
-                        ->orderBy('updated_at', 'desc')
-                        ->take(12)
-                        ->get();
-                    if ($essentialProducts->isEmpty()) {
-                        $essentialProducts = \App\Models\Product::with(['category', 'brand'])
-                            ->where('is_service', 0)
-                            ->where('show_on_website', 1)
-                            ->where(function($q) {
-                                $q->where('name', 'like', '%battery%')
-                                  ->orWhere('name', 'like', '%tripod%')
-                                  ->orWhere('name', 'like', '%light%')
-                                  ->orWhere('name', 'like', '%arm%')
-                                  ->orWhere('name', 'like', '%stand%')
-                                  ->orWhere('name', 'like', '%power%')
-                                  ->orWhere('name', 'like', '%cabinet%')
-                                  ->orWhere('name', 'like', '%mount%');
-                            })
-                            ->take(8)
-                            ->get();
-                        if ($essentialProducts->isEmpty()) {
-                            $essentialProducts = \App\Models\Product::with(['category', 'brand'])
-                                ->where('is_service', 0)
-                                ->where('show_on_website', 1)
-                                ->orderBy('id', 'desc')
-                                ->skip(8)
-                                ->take(8)
-                                ->get();
-                        }
-                    }
-                }
-
-                // Custom user-created sections
-                $customHomepageSections = $allHomepageSections->where('is_system', 0);
 
                 // Fetch brands for homepage showcase
                 try {
@@ -335,57 +339,20 @@ class AppServiceProvider extends ServiceProvider
                     $brands = collect();
                 }
 
-                // Fetch physical stores for homepage
-                try {
-                    $physicalStores = \App\Models\Branch::withoutGlobalScopes()
-                        ->where('status', 1)
-                        ->where('id', '!=', 1)
-                        ->orderBy('id', 'asc')
-                        ->get();
-                } catch (\Throwable $e) {
-                    $physicalStores = collect();
-                }
-
-                // Fetch top categories specifically (excluding system 'General' category)
-                try {
-                    $topCategories = \App\Models\Category::where('is_top', 1)
-                        ->where('id', '!=', 1)
-                        ->where('name', '!=', 'General')
-                        ->orderBy('top_order', 'asc')
-                        ->orderBy('id', 'asc')
-                        ->get();
-                } catch (\Throwable $e) {
-                    $topCategories = collect();
-                }
-
                 return compact(
-                    'topCategories',
                     'heroMainBanners',
                     'heroSideTopBanner',
                     'heroSideBottomBanner',
                     'middleBanners',
                     'allHomepageSections',
                     'customHomepageSections',
-                    'flashDealSec',
-                    'popularSec',
-                    'hollylandSec',
-                    'essentialSec',
+                    'newArrivalProducts',
                     'flashDealProducts',
                     'popularProducts',
-                    'hollylandProducts',
-                    'essentialProducts',
                     'flashDealTitle',
-                    'flashDealBadge',
-                    'flashDealEndDate',
                     'popularTitle',
-                    'popularBadge',
-                    'hollylandTitle',
-                    'hollylandBadge',
-                    'hollylandTag',
-                    'essentialTitle',
-                    'essentialBadge',
-                    'brands',
-                    'physicalStores'
+                    'categorySections',
+                    'brands'
                 );
             });
 

@@ -105,7 +105,7 @@
                                 <div class="mb-3 col-md-6">
                                     <label class="form-label font-weight-bold">
                                         {{ __('Note') }}</label>
-                                    <input type="text" class="form-control" placeholder="{{ __('Enter Note') }}" name="note">
+                                    <input type="text" class="form-control" placeholder="{{ __('Enter Note') }}" name="note" value="{{ $purchase->note }}">
                                 </div>
                                 {{-- Supplier --}}
                                 <div class="mb-3 col-md-6">
@@ -165,11 +165,12 @@
                                     <tbody id="tbody">
                                         @foreach ($purchaseItem as $key => $item)
                                         @php
-                                            $product_variation = App\Models\ProductVariation::where(
+                                            $product_variation = App\Models\ProductVariation::with(['size', 'color'])->where(
                                                 'product_id',
                                                 $item->product_id,
                                             )->get();
-                                            // dd($item);
+                                            $activeVar = $product_variation->firstWhere('id', $item->product_variation_id);
+                                            $activeVarImg = $activeVar ? $activeVar->image_url : ($item->product?->thumbnail_url ?? asset('backend/images/no_images.png'));
                                         @endphp
                                         <tr>
                                             <input type="hidden" name="itemID[{{ $key }}]" value="{{ $item->id }}">
@@ -192,15 +193,19 @@
                                             @if (env('APP_SC') == 'yes')
                                                 <td>
                                                     @if ($item->product_variation_id != null)
-                                                        <select name="product_variation_id[{{ $key }}]" id=""
-                                                            class="form-control">
-                                                            @foreach ($product_variation as $variation)
-                                                                <option value="{{ $variation->id }}"
-                                                                    @if ($variation->id == $item->product_variation_id) selected @endif>
-                                                                    {{ $variation->size?->size }} -
-                                                                    {{ $variation->color?->color }}</option>
-                                                            @endforeach
-                                                        </select>
+                                                        <div class="d-flex align-items-center" style="gap: 8px;">
+                                                            <img src="{{ $activeVarImg }}" class="purchase-var-thumb rounded border" style="width: 42px; height: 42px; object-fit: cover; flex-shrink: 0; background: #fff;" alt="">
+                                                            <select name="product_variation_id[{{ $key }}]"
+                                                                class="form-control purchase-variation-select">
+                                                                @foreach ($product_variation as $variation)
+                                                                    <option value="{{ $variation->id }}"
+                                                                        data-image="{{ $variation->image_url }}"
+                                                                        @if ($variation->id == $item->product_variation_id) selected @endif>
+                                                                        {{ $variation->size?->size }} -
+                                                                        {{ $variation->color?->color }}</option>
+                                                                @endforeach
+                                                            </select>
+                                                        </div>
                                                     @else
                                                         <input type="hidden" value="{{ $item->product_variation_id }}"
                                                             name="product_variation_id[{{ $key }}]" />
@@ -507,19 +512,7 @@
             if (dueEl) dueEl.value = due.toFixed(2);
         };
 
-        var localData = localStorage.getItem('pos-items') ? JSON.parse(localStorage.getItem('pos-items')) : [];
-
-        function showList() {
-            if (localData.length > 0) {
-                localData.forEach((item, index) => {
-                    domPrepend(item, index);
-                });
-            }
-        }
-
-        showList();
-        estimatedAmount();
-
+        // Purchase Edit uses server-rendered purchase items ONLY (never load POS localStorage!)
         var cartList = [];
 
         // Helper Functions
@@ -579,28 +572,11 @@
             return total.toFixed(2);
         }
 
-        // Manage Addition and Removal from LocalStorage
-        function pExist(pid) {
-            let ldata = localStorage.getItem('pos-items') ? JSON.parse(localStorage.getItem('pos-items')) : [];
-            return ldata.some(function(el) {
-                return el.product.id === pid
-            });
-        }
-
-        function storedata(data) {
-            if (localStorage.getItem('pos-items') != null) {
-                cartList = JSON.parse(localStorage.getItem('pos-items'))
-                cartList.push(data);
-            } else {
-                cartList.push(data);
-            }
-            localStorage.setItem('pos-items', JSON.stringify(cartList));
-        }
-
+        // Keep newly added items in-memory only for this Purchase Edit session
         var nextRowIndex = {{ count($purchaseItem) }};
 
         function addProductToCard(data, variation_code = null) {
-            storedata(data);
+            cartList.push(data);
             domPrepend(data, null, variation_code);
             estimatedAmount();
         }
@@ -653,17 +629,14 @@
 
         });
 
-        $(document).on('click', '.remove-btn', function() {
-            let itemIndex = $(this).attr('data-value');
-            localData.splice(itemIndex, 1);
-            localStorage.removeItem('pos-items');
-            localStorage.setItem('pos-items', JSON.stringify(localData))
-            $(this).parents('tr').remove();
+        $(document).on('click', '.remove-btn', function(e) {
+            e.preventDefault();
+            $(this).closest('tr').remove();
             estimatedAmount();
         });
 
         $("#clearList").on('click', function() {
-            localStorage.removeItem('pos-items');
+            cartList = [];
             $("#tbody").html(empty);
             estimatedAmount();
         });
@@ -673,24 +646,27 @@
             var quantity_data = '';
             var variation_data = ``;
             var indexToUse = nextRowIndex++;
+            let initialPurchaseVarImg = data.product.thumbnail_url || "{{ asset('backend/images/no_images.png') }}";
             if (data.variations.length > 0) {
                 variation_data +=
                     `<input type="text" class="has_size" data-has-size="true" hidden>
-                                <select name="product_variation_id[${indexToUse}]" id="variation_id" class="form-control size" required>
-                                    <option value="">Select Variation</option>`;
+                                <div class="d-flex align-items-center" style="gap: 8px;">
+                                <img src="${initialPurchaseVarImg}" class="purchase-var-thumb rounded border" style="width: 42px; height: 42px; object-fit: cover; flex-shrink: 0; background: #fff;" alt="">
+                                <select name="product_variation_id[${indexToUse}]" id="variation_id" class="form-control size purchase-variation-select" required>
+                                    <option value="" data-image="${initialPurchaseVarImg}">Select Variation</option>`;
 
                 $.each(data.variations, function(index, value) {
-                    if (parseFloat(value.stock) <= 0) return;
                     let selected = (value.id == variation_code) ? "selected" : "";
-                    variation_data += "<option stock='" + value.stock + "' value='" + value.id + "' " + selected +
+                    variation_data += "<option stock='" + value.stock + "' data-image='" + (value.image || initialPurchaseVarImg) + "' value='" + value.id + "' " + selected +
                         ">" +
-                        value.size + " - " + value.color + " - " + value.stock + "</option>";
+                        (value.size || '') + " - " + (value.color || '') + " - " + value.stock + "</option>";
                 });
 
-                variation_data += '</select>';
+                variation_data += '</select></div>';
             } else {
                 variation_data =
-                    `<input type="text" class="has_size" data-has-size="false" hidden>`;
+                    `<input type="text" class="has_size" data-has-size="false" hidden>
+                     <input type="hidden" name="product_variation_id[${indexToUse}]" value="${variation_code ?? ''}">`;
             }
             if (data.product.is_service == 0) {
                 let isImei = data.product.imei == 1 || data.product.imei == '1';
@@ -751,7 +727,6 @@
                     @endif
                     <td style="min-width: 120px;">
                         ${variation_data}
-                        <input type="hidden" name="product_variation_id[${indexToUse}]"  value="${variation_code ?? ''}">
                     </td>
                     <td>
                         <input type="number" style="min-width: 100px;" value="${data.product.purchase_price}" class="form-control rate" name="new_rate[${indexToUse}]" />
@@ -789,6 +764,14 @@
         // quantity and rate change
         $(document).on('keyup change input', '.main_qty, .sub_qty, .rate', function() {
             handle_change($(this));
+        });
+
+        // Swap variation image on Purchase Edit when variation dropdown changes
+        $(document).on('change', '.purchase-variation-select', function() {
+            var varImg = $(this).find('option:selected').attr('data-image');
+            if (varImg) {
+                $(this).closest('td').find('.purchase-var-thumb').attr('src', varImg);
+            }
         });
 
         // Handle IMEI Modal Opening and Saving
@@ -1235,7 +1218,6 @@
                 });
                 return false;
             }
-            localStorage.clear();
             $("#payment_form").submit();
         });
 

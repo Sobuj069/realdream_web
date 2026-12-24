@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\SubCategory;
+use App\Models\ChildCategory;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Models\Variation;
@@ -36,15 +37,21 @@ class ProductController extends Controller
         $data['product_id'] = $request->product_id;
         $data['category_id'] = $request->category_id;
         $data['sub_category_id'] = $request->sub_category_id;
+        $data['child_category_id'] = $request->child_category_id;
         $data['barcode'] = $request->barcode;
         $activeSection = $request->get('section', 'all');
         $data['activeSection'] = $activeSection;
         $data['subCategories'] = $request->category_id ? SubCategory::where('category_id', $request->category_id)->orderBy('name', 'asc')->get() : SubCategory::orderBy('name', 'asc')->get();
+        $data['childCategories'] = $request->sub_category_id
+            ? ChildCategory::where('sub_category_id', $request->sub_category_id)->orderBy('name', 'asc')->get()
+            : ($request->category_id
+                ? ChildCategory::where('category_id', $request->category_id)->orderBy('name', 'asc')->get()
+                : ChildCategory::orderBy('name', 'asc')->get());
         
         $homepageSections = HomepageSection::orderBy('order', 'asc')->get();
         $data['homepageSections'] = $homepageSections;
 
-        $query = Product::with(['brand', 'category', 'subCategory', 'unit.related_unit', 'homepageSections'])->where('is_service', 0);
+        $query = Product::with(['brand', 'category', 'subCategory', 'childCategory', 'unit.related_unit', 'homepageSections', 'product_variations.size', 'product_variations.color'])->where('is_service', 0);
 
         // Filter by Homepage Section if selected
         if ($activeSection !== 'all') {
@@ -132,6 +139,9 @@ class ProductController extends Controller
         if ($request->sub_category_id != null) {
             $query->where('sub_category_id', $request->sub_category_id);
         }
+        if ($request->child_category_id != null) {
+            $query->where('child_category_id', $request->child_category_id);
+        }
         if ($request->category_id != null && $request->product_id != null) {
             $query->where('category_id', $request->category_id)->where('id', $request->product_id);
         }
@@ -183,6 +193,7 @@ class ProductController extends Controller
         // $brands = Brand::all();
         // $categories = Category::all();
         $data['subCategories'] = SubCategory::orderBy('name', 'asc')->get();
+        $data['childCategories'] = ChildCategory::orderBy('name', 'asc')->get();
         $variations = Variation::all();
         $sizes = ProductSize::all();
         $colors = ProductColor::all();
@@ -246,7 +257,8 @@ class ProductController extends Controller
 
         $product->is_service = 0;
         $product->category_id = $request->category_id;
-        $product->sub_category_id = $request->sub_category_id;
+        $product->sub_category_id = $request->sub_category_id ?: null;
+        $product->child_category_id = $request->child_category_id ?: null;
         $product->brand_id = $request->brand_id;
         $product->unit_id = $request->unit_id;
         $product->main_qty = $request->main_qty;
@@ -265,6 +277,7 @@ class ProductController extends Controller
         }
         $product->discount = $discount;
         $product->selling_price = $request->selling_price !== null ? (float) $request->selling_price : ($dis_selling_price - $discount);
+        $product->wholesale_price = $request->filled('wholesale_price') ? (float) $request->wholesale_price : 0;
         $product->status = $request->status;
         $product->description = $request->description;
         $product->imei = $request->imei;
@@ -304,15 +317,34 @@ class ProductController extends Controller
         $product->created_by = Auth::user()->id;
 
         if ($product->save()) {
+            $variationImages = $request->file('variation_images', []);
+            $varUploadDir = public_path('uploads/variations/');
+            if (!is_dir($varUploadDir)) {
+                @mkdir($varUploadDir, 0755, true);
+            }
+
             if ($request->size != null || $request->color != null) {
                 $sizes = $request->size ?? [null];
                 $colors = $request->color ?? [null];
                 foreach ($sizes as $size) {
                     foreach ($colors as $color) {
+                        $varKey = ($size ?: '0') . '_' . ($color ?: '0');
+                        $varImgName = null;
+                        if (isset($variationImages[$varKey]) && $variationImages[$varKey] && $variationImages[$varKey]->isValid()) {
+                            $varImgName = ImageOptimizer::convertUploadedFileToWebp(
+                                $variationImages[$varKey],
+                                $varUploadDir,
+                                'var_' . $product->id . '_' . $varKey,
+                                800,
+                                800,
+                                82
+                            );
+                        }
                         $product->product_variations()->create([
                             'product_id' => $product->id,
                             'size_id' => $size,
                             'color_id' => $color,
+                            'image' => $varImgName,
                         ]);
                     }
                 }
@@ -460,16 +492,23 @@ class ProductController extends Controller
 
     public function edit(string $id)
     {
+        $data['data'] = Product::with(['brand', 'category', 'subCategory', 'childCategory', 'unit.related_unit', 'warranty'])->where('id', $id)->first();
         $data['brands'] = Brand::all();
         $data['categories'] = Category::all();
-        $data['subCategories'] = SubCategory::orderBy('name', 'asc')->get();
+        $data['subCategories'] = ($data['data'] && $data['data']->category_id)
+            ? SubCategory::where('category_id', $data['data']->category_id)->orderBy('name', 'asc')->get()
+            : SubCategory::orderBy('name', 'asc')->get();
+        $data['childCategories'] = ($data['data'] && $data['data']->sub_category_id)
+            ? ChildCategory::where('sub_category_id', $data['data']->sub_category_id)->orderBy('name', 'asc')->get()
+            : collect();
         $data['sizes'] = ProductSize::all();
         $data['colors'] = ProductColor::all();
         $data['units'] = Unit::all();
         $data['allBranch'] = Branch::get();
-        $selectedVariations = ProductVariation::where('product_id', $id)->get();
-        $data['selectedColorIds'] = $selectedVariations->pluck('color_id')->unique()->toArray();
-        $data['selectedSizeIds'] = $selectedVariations->pluck('size_id')->unique()->toArray();
+        $selectedVariations = ProductVariation::with(['size', 'color'])->where('product_id', $id)->get();
+        $data['existingVariations'] = $selectedVariations;
+        $data['selectedColorIds'] = $selectedVariations->pluck('color_id')->filter()->unique()->toArray();
+        $data['selectedSizeIds'] = $selectedVariations->pluck('size_id')->filter()->unique()->toArray();
         
         $lockedSizeIds = [];
         $lockedColorIds = [];
@@ -487,7 +526,6 @@ class ProductController extends Controller
         $data['lockedColorIds'] = array_unique($lockedColorIds);
         $data['warranties'] = Warranty::where('status', 1)->orderBy('name', 'asc')->get();
 
-        $data['data'] = Product::with(['brand', 'category', 'unit.related_unit', 'warranty'])->where('id', $id)->first();
         return view('backend.pages.product.edit', $data);
     }
 
@@ -587,7 +625,8 @@ class ProductController extends Controller
             $product->barcode = $request->barcode;
         }
         $product->category_id = $request->category_id;
-        $product->sub_category_id = $request->sub_category_id;
+        $product->sub_category_id = $request->sub_category_id ?: null;
+        $product->child_category_id = $request->child_category_id ?: null;
         $product->brand_id = $request->brand_id;
         $product->unit_id = $request->unit_id ?? $product->unit_id;
         $product->main_qty = $request->main_qty;
@@ -605,6 +644,7 @@ class ProductController extends Controller
         $product->discount = $discount;
         $product->dis_selling_price = $dis_selling_price;
         $product->selling_price = $request->selling_price !== null ? (float) $request->selling_price : ($dis_selling_price - $discount);
+        $product->wholesale_price = $request->filled('wholesale_price') ? (float) $request->wholesale_price : 0;
         $product->status = $request->status;
         $product->description = $request->description;
         $product->imei = $request->imei;
@@ -660,21 +700,58 @@ class ProductController extends Controller
             }
 
             $new = collect();
+            $variationImages = $request->file('variation_images', []);
+            $removeVariationImages = (array) $request->input('remove_variation_images', []);
+            $varUploadDir = public_path('uploads/variations/');
+            if (!is_dir($varUploadDir)) {
+                @mkdir($varUploadDir, 0755, true);
+            }
+
+            $saveVariationWithImage = function ($sizeId, $colorId) use ($product, $variationImages, $removeVariationImages, $varUploadDir) {
+                $pv = ProductVariation::updateOrCreate(
+                    [
+                        'product_id' => $product->id,
+                        'size_id' => $sizeId,
+                        'color_id' => $colorId,
+                    ],
+                    []
+                );
+                $varKey = ($sizeId ?: '0') . '_' . ($colorId ?: '0');
+
+                if (in_array($varKey, $removeVariationImages, true) && !empty($pv->image)) {
+                    $oldPath = public_path('uploads/variations/' . $pv->image);
+                    if (file_exists($oldPath) && is_file($oldPath)) {
+                        @unlink($oldPath);
+                    }
+                    $pv->image = null;
+                    $pv->save();
+                }
+
+                if (isset($variationImages[$varKey]) && $variationImages[$varKey] && $variationImages[$varKey]->isValid()) {
+                    if (!empty($pv->image)) {
+                        $oldPath = public_path('uploads/variations/' . $pv->image);
+                        if (file_exists($oldPath) && is_file($oldPath)) {
+                            @unlink($oldPath);
+                        }
+                    }
+                    $pv->image = ImageOptimizer::convertUploadedFileToWebp(
+                        $variationImages[$varKey],
+                        $varUploadDir,
+                        'var_' . $product->id . '_' . $varKey,
+                        800,
+                        800,
+                        82
+                    );
+                    $pv->save();
+                }
+            };
 
             // CASE 1: Size + Color Both Provided
             if (!empty($sizes) && !empty($colors)) {
                 foreach ($sizes as $size) {
                     foreach ($colors as $color) {
                         $new->push([$size, $color]);
-
-                        ProductVariation::updateOrCreate(
-                            [
-                                'product_id' => $product->id,
-                                'size_id' => $size,
-                                'color_id' => $color
-                            ],
-                            []
-                        );
+                        $saveVariationWithImage($size, $color);
                     }
                 }
             }
@@ -683,15 +760,7 @@ class ProductController extends Controller
             if (!empty($sizes) && empty($colors)) {
                 foreach ($sizes as $size) {
                     $new->push([$size, null]);
-
-                    ProductVariation::updateOrCreate(
-                        [
-                            'product_id' => $product->id,
-                            'size_id' => $size,
-                            'color_id' => null
-                        ],
-                        []
-                    );
+                    $saveVariationWithImage($size, null);
                 }
             }
 
@@ -699,15 +768,7 @@ class ProductController extends Controller
             if (empty($sizes) && !empty($colors)) {
                 foreach ($colors as $color) {
                     $new->push([null, $color]);
-
-                    ProductVariation::updateOrCreate(
-                        [
-                            'product_id' => $product->id,
-                            'size_id' => null,
-                            'color_id' => $color
-                        ],
-                        []
-                    );
+                    $saveVariationWithImage(null, $color);
                 }
             }
 

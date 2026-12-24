@@ -230,7 +230,7 @@ class PurchaseController extends Controller
         }
 
         $supplier = Supplier::find($request->supplier_id);
-        if ($supplier && (strtolower($supplier->name) == 'walking supplier' || $supplier->id == 1)) {
+        if (Supplier::isWalkIn($supplier)) {
             if (round($request->paid_amount, 2) < $true_total_amount) {
                 return back()->with('error', 'Walking Supplier cannot make due purchases. Please pay the full amount.');
             }
@@ -424,9 +424,20 @@ class PurchaseController extends Controller
 
     public function purchaseEdit($id)
     {
-        $supplier = Supplier::where('status', 1)->get();
+        $purchase = Purchase::with(['purchaseItems.product.unit.related_unit'])->findOrFail($id);
+        if ($purchase->branch_id) {
+            Supplier::ensureWalkInForBranch((int) $purchase->branch_id);
+            $supplier = Supplier::where('status', 1)
+                ->where(function ($q) use ($purchase) {
+                    $q->where('branch_id', $purchase->branch_id)
+                      ->orWhere('id', $purchase->supplier_id);
+                })
+                ->orderBy('id', 'asc')
+                ->get();
+        } else {
+            $supplier = Supplier::where('status', 1)->orderBy('id', 'asc')->get();
+        }
         $bank_accounts = BankAccount::where('status', 1)->get();
-        $purchase = Purchase::where('id', $id)->with('purchaseItems')->first();
         return view('backend.pages.purchase.edit', compact('purchase', 'supplier', 'bank_accounts'));
     }
 
@@ -481,7 +492,7 @@ class PurchaseController extends Controller
         $calculated_due = round($true_total_amount - ($request->paid_amount ?? 0), 2);
 
         $supplier = Supplier::find($request->supplier_id);
-        if ($supplier && (strtolower($supplier->name) == 'walking supplier' || $supplier->id == 1)) {
+        if (Supplier::isWalkIn($supplier)) {
             if ($calculated_due > 0) {
                 return back()->with('error', 'Walking Supplier cannot make due purchases. Please pay the full amount.');
             }

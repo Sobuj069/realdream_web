@@ -82,6 +82,18 @@
                                         @endforeach
                                     </select>
                                 </div>
+                                {{-- Child Category --}}
+                                <div class="mt-2 col-md-6">
+                                    <label for="child_category_id" class="form-label fw-bold">Child Category</label>
+                                    <select class="select2" name="child_category_id" id="childCategoryId">
+                                        <option value="">Select Child Category</option>
+                                        @foreach ($childCategories ?? [] as $childCat)
+                                            <option value="{{ $childCat->id }}" {{ $childCat->id == $data->child_category_id ? 'selected' : '' }}>
+                                                {{ $childCat->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
                             @endif
 
                             {{-- Brand --}}
@@ -234,19 +246,52 @@
                                     </div>
                                     <div class="errors">{{ $errors->has('color') ? $errors->first('color') : '' }}</div>
                                 </div>
+
+                                {{-- Dynamic Variation-wise Image Uploader (Edit) --}}
+                                @php
+                                    $existingVarImageMap = [];
+                                    foreach (($existingVariations ?? []) as $ev) {
+                                        $k = ($ev->size_id ?: '0') . '_' . ($ev->color_id ?: '0');
+                                        $existingVarImageMap[$k] = [
+                                            'url' => $ev->image_url,
+                                            'has_custom' => $ev->has_custom_image,
+                                            'image' => $ev->image,
+                                        ];
+                                    }
+                                @endphp
+                                <div class="mt-3 col-md-12 {{ empty($existingVarImageMap) ? 'd-none' : '' }}" id="variation_images_section">
+                                    <div class="card border" style="border-radius: 8px; background: #f8fafc; border-color: #cbd5e1 !important;">
+                                        <div class="card-header py-2 d-flex align-items-center justify-content-between" style="background: #f1f5f9; border-bottom: 1px solid #cbd5e1;">
+                                            <span class="font-weight-bold text-dark font-13">
+                                                <i class="feather icon-image mr-1 text-primary"></i> {{ __('Variation-wise Images (ভ্যারিয়েশন অনুযায়ী ছবি)') }}
+                                            </span>
+                                            <span class="badge badge-primary font-11" id="variation_images_count">{{ count($existingVarImageMap) }} {{ __('variations') }}</span>
+                                        </div>
+                                        <div class="card-body p-3">
+                                            <small class="text-muted d-block mb-2">{{ __('Upload or change the image for each Size/Color variation. These images appear on Product Details, POS & Purchase.') }}</small>
+                                            <div class="row" id="variation_images_grid"></div>
+                                            <div id="remove_variation_images_inputs"></div>
+                                        </div>
+                                    </div>
+                                </div>
                             @endif
                             {{-- Price --}}
-                            <div class="mt-2 col-md-6">
+                            <div class="mt-2 col-md-4">
                                 <label for="purchase_price" class="form-label fw-bold">Purchase Price *</label>
                                 <input type="number" step="any" class="form-control" name="purchase_price" id="purchase_price"
                                     value="{{ $data->purchase_price }}">
                                 <div class="errors">
                                     {{ $errors->has('purchase_price') ? $errors->first('purchase_price') : '' }}</div>
                             </div>
-                            <div class="mt-2 col-md-6">
-                                <label class="form-label fw-bold">Sale Price *</label>
+                            <div class="mt-2 col-md-4">
+                                <label class="form-label fw-bold">Retail Sale Price *</label>
                                 <input type="number" step="any" class="form-control" value="{{ $data->dis_selling_price ?? 0 }}"
                                     name="dis_selling_price" id="selling_price">
+                            </div>
+                            <div class="mt-2 col-md-4">
+                                <label class="form-label fw-bold text-primary">{{ __('Wholesale Price (পাইকারি মূল্য)') }}</label>
+                                <input type="number" step="any" class="form-control" value="{{ old('wholesale_price', $data->wholesale_price ?? 0) }}"
+                                    name="wholesale_price" id="wholesale_price" placeholder="0.00">
                             </div>
 
                             <div class="mt-2 col-md-6">
@@ -256,7 +301,7 @@
                             </div>
 
                             <div class="mt-2 col-md-6">
-                                <label class="form-label fw-bold">Discount Price *</label>
+                                <label class="form-label fw-bold">Retail Final Price (After Discount) *</label>
                                 <input type="number" step="any" class="form-control" value="{{ $data->selling_price ?? 0 }}"
                                     name="selling_price" id="discount_price" readonly>
 
@@ -635,6 +680,101 @@
             disableSelectedRemoveButtons();
             $('.product_size, .product_color').on('change', disableSelectedRemoveButtons);
 
+            // Variation-wise Image Grid Manager (Edit Page)
+            const existingVarImageMap = @json($existingVarImageMap ?? []);
+            const fallbackNoImg = @json(asset('backend/images/no_images.png'));
+
+            function rebuildEditVariationImageGrid() {
+                const sizes = [];
+                $('select.product_size option:selected').each(function() {
+                    if ($(this).val()) sizes.push({ id: $(this).val(), text: $(this).text().trim() });
+                });
+                const colors = [];
+                $('select.product_color option:selected').each(function() {
+                    if ($(this).val()) colors.push({ id: $(this).val(), text: $(this).text().trim() });
+                });
+
+                const $section = $('#variation_images_section');
+                const $grid = $('#variation_images_grid');
+                if (!$section.length || !$grid.length) return;
+
+                const combos = [];
+                if (sizes.length && colors.length) {
+                    sizes.forEach(s => colors.forEach(c => combos.push({ key: s.id + '_' + c.id, label: s.text + ' / ' + c.text })));
+                } else if (sizes.length) {
+                    sizes.forEach(s => combos.push({ key: s.id + '_0', label: 'Size: ' + s.text }));
+                } else if (colors.length) {
+                    colors.forEach(c => combos.push({ key: '0_' + c.id, label: 'Color: ' + c.text }));
+                }
+
+                if (combos.length === 0) {
+                    $section.addClass('d-none');
+                    $grid.empty();
+                    return;
+                }
+
+                $section.removeClass('d-none');
+                $('#variation_images_count').text(combos.length + ' variation' + (combos.length > 1 ? 's' : ''));
+
+                const validKeys = combos.map(c => c.key);
+                $grid.find('.var-img-card').each(function() {
+                    if (!validKeys.includes($(this).attr('data-var-key'))) {
+                        $(this).remove();
+                    }
+                });
+
+                combos.forEach(c => {
+                    if ($grid.find(`.var-img-card[data-var-key="${c.key}"]`).length === 0) {
+                        const existingInfo = existingVarImageMap[c.key] || null;
+                        const imgSrc = existingInfo && existingInfo.url ? existingInfo.url : fallbackNoImg;
+                        const hasCustom = existingInfo && existingInfo.has_custom;
+                        const cardHtml = `
+                            <div class="col-6 col-sm-4 col-md-3 mb-2 var-img-card" data-var-key="${c.key}">
+                                <div class="border rounded bg-white p-2 h-100 text-center shadow-xs position-relative">
+                                    ${hasCustom ? `<button type="button" class="btn btn-danger btn-xs position-absolute rounded-circle p-0 btn-remove-var-img" data-var-key="${c.key}" style="top: 4px; right: 4px; width: 20px; height: 20px; line-height: 18px; font-size: 10px;" title="Remove Custom Image"><i class="feather icon-trash-2"></i></button>` : ''}
+                                    <div class="badge badge-dark mb-2 d-block text-truncate" title="${c.label}" style="font-size: 11px;">${c.label}</div>
+                                    <div class="mb-2 d-flex align-items-center justify-content-center bg-light rounded border" style="height: 84px; overflow: hidden;">
+                                        <img class="var-preview-img" src="${imgSrc}" style="max-height: 80px; max-width: 100%; object-fit: contain;">
+                                    </div>
+                                    <label class="btn btn-xs btn-outline-primary btn-block mb-0" style="cursor: pointer; font-size: 11px;">
+                                        <i class="feather icon-upload mr-1"></i> ${hasCustom ? 'Change Image' : 'Upload Image'}
+                                        <input type="file" name="variation_images[${c.key}]" accept="image/*" class="d-none var-img-input">
+                                    </label>
+                                </div>
+                            </div>
+                        `;
+                        $grid.append(cardHtml);
+                    }
+                });
+            }
+
+            rebuildEditVariationImageGrid();
+            $('.product_size, .product_color').on('change', rebuildEditVariationImageGrid);
+
+            $(document).on('change', '.var-img-input', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const $card = $(this).closest('.var-img-card');
+                const key = $card.attr('data-var-key');
+                $(`#remove_variation_images_inputs input[value="${key}"]`).remove();
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    $card.find('.var-preview-img').attr('src', evt.target.result);
+                };
+                reader.readAsDataURL(file);
+            });
+
+            $(document).on('click', '.btn-remove-var-img', function() {
+                const key = $(this).attr('data-var-key');
+                const $card = $(this).closest('.var-img-card');
+                $card.find('.var-preview-img').attr('src', fallbackNoImg);
+                $card.find('.var-img-input').val('');
+                $(this).remove();
+                if ($(`#remove_variation_images_inputs input[value="${key}"]`).length === 0) {
+                    $('#remove_variation_images_inputs').append(`<input type="hidden" name="remove_variation_images[]" value="${key}">`);
+                }
+            });
+
             $('#addColorForm').on('submit', function(e) {
                 e.preventDefault();
                 $.ajax({
@@ -968,10 +1108,14 @@
                 }
             });
 
-            // Dynamic Subcategory population
+            // Dynamic Subcategory & Child Category population
             $('#categoryId').on('change', function() {
                 var category_id = $(this).val();
                 var $subSelect = $('#subCategoryId');
+                var $childSelect = $('#childCategoryId');
+                if ($childSelect.length) {
+                    $childSelect.empty().append('<option value="">Select Child Category</option>').trigger('change');
+                }
                 if ($subSelect.length) {
                     if (category_id) {
                         $.ajax({
@@ -988,6 +1132,29 @@
                         });
                     } else {
                         $subSelect.empty().append('<option value="">Select Sub Category</option>').trigger('change');
+                    }
+                }
+            });
+
+            $('#subCategoryId').on('change', function() {
+                var sub_category_id = $(this).val();
+                var $childSelect = $('#childCategoryId');
+                if ($childSelect.length) {
+                    if (sub_category_id) {
+                        $.ajax({
+                            url: "{{ route('child-category.by-subcategory') }}",
+                            type: "GET",
+                            data: { sub_category_id: sub_category_id },
+                            success: function(data) {
+                                $childSelect.empty().append('<option value="">Select Child Category</option>');
+                                $.each(data, function(key, value) {
+                                    $childSelect.append('<option value="' + value.id + '">' + value.name + '</option>');
+                                });
+                                $childSelect.trigger('change');
+                            }
+                        });
+                    } else {
+                        $childSelect.empty().append('<option value="">Select Child Category</option>').trigger('change');
                     }
                 }
             });

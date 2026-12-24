@@ -42,6 +42,11 @@ class Branch extends Model
 
     protected static function booted()
     {
+        static::created(function ($branch) {
+            Customer::ensureWalkInForBranch($branch->id);
+            Supplier::ensureWalkInForBranch($branch->id);
+        });
+
         if (env('HIDE_ADMIN_BRANCH') === 'yes') {
             static::addGlobalScope('hideAdminBranch', function ($builder) {
                 $hasIdBound = false;

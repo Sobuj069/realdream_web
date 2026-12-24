@@ -567,7 +567,13 @@ class OthersController extends Controller
                 'size' => $variation->size->size ?? '',
                 'color' => $variation->color->color ?? '',
                 'stock' => variation_stock($variation->id),
+                'image' => $variation->image_url,
+                'has_custom_image' => $variation->has_custom_image,
             ];
+        }
+        if ($data['product']) {
+            $data['product']->thumbnail_url = $data['product']->thumbnail_url;
+            $data['product']->wholesale_price = (float) ($data['product']->wholesale_price ?? 0);
         }
 
         $data['variations'] = $dataa;
@@ -733,8 +739,14 @@ class OthersController extends Controller
                     'name' => $variation->product->name ?? $data['product']->name,
                     'size' => $variation->size->size ?? '',
                     'color' => $variation->color->color ?? '',
-                    'stock' => variation_stock($variation->id)
+                    'stock' => variation_stock($variation->id),
+                    'image' => $variation->image_url,
+                    'has_custom_image' => $variation->has_custom_image,
                 ];
+            }
+            if ($data['product']) {
+                $data['product']->thumbnail_url = $data['product']->thumbnail_url;
+                $data['product']->wholesale_price = (float) ($data['product']->wholesale_price ?? 0);
             }
             $data['variations'] = $dataa;
             $data['imeis'] = $this->getProductImeis($my_id);

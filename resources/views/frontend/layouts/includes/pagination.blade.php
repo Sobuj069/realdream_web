@@ -1,54 +1,34 @@
 @if ($paginator->hasPages())
-  <div class="bg-surface-card rounded-2xl p-4 border border-surface-border shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-bold mt-6">
+  <nav role="navigation" aria-label="Pagination" class="flex items-center justify-center gap-1.5 mt-10">
     {{-- Previous Page Link --}}
     @if ($paginator->onFirstPage())
-      <span class="px-4 py-2 rounded-xl bg-surface-container text-text-muted/60 cursor-not-allowed select-none flex items-center gap-1">
-        <span class="material-symbols-outlined text-[16px]">chevron_left</span>
-        <span>Previous</span>
-      </span>
+      <span class="px-3 py-2 text-xs font-medium text-gray-300 border border-gray-200 rounded cursor-not-allowed">Prev</span>
     @else
-      <a href="{{ $paginator->previousPageUrl() }}" rel="prev" class="px-4 py-2 rounded-xl bg-surface-container text-on-surface hover:bg-primary hover:text-white transition-colors flex items-center gap-1">
-        <span class="material-symbols-outlined text-[16px]">chevron_left</span>
-        <span>Previous</span>
-      </a>
+      <a href="{{ $paginator->previousPageUrl() }}" rel="prev" class="px-3 py-2 text-xs font-medium text-black border border-gray-300 rounded hover:bg-black hover:text-white transition-colors">Prev</a>
     @endif
 
-    {{-- Numeric Page Links --}}
-    <div class="flex items-center gap-1.5 flex-wrap justify-center">
-      @foreach ($elements as $element)
-        {{-- "Three Dots" Separator --}}
-        @if (is_string($element))
-          <span class="w-8 h-8 flex items-center justify-center text-text-muted font-bold">{{ $element }}</span>
-        @endif
+    {{-- Pagination Elements --}}
+    @foreach ($elements as $element)
+      @if (is_string($element))
+        <span class="px-2.5 py-2 text-xs text-gray-400">{{ $element }}</span>
+      @endif
 
-        {{-- Array Of Links --}}
-        @if (is_array($element))
-          @foreach ($element as $page => $url)
-            @if ($page == $paginator->currentPage())
-              <span class="w-8 h-8 rounded-xl bg-primary text-white flex items-center justify-center font-extrabold shadow-sm">
-                {{ $page }}
-              </span>
-            @else
-              <a href="{{ $url }}" class="w-8 h-8 rounded-xl bg-surface-container text-on-surface hover:bg-primary hover:text-white flex items-center justify-center transition-colors">
-                {{ $page }}
-              </a>
-            @endif
-          @endforeach
-        @endif
-      @endforeach
-    </div>
+      @if (is_array($element))
+        @foreach ($element as $page => $url)
+          @if ($page == $paginator->currentPage())
+            <span aria-current="page" class="w-9 h-9 flex items-center justify-center text-xs font-bold bg-black text-white rounded">{{ $page }}</span>
+          @else
+            <a href="{{ $url }}" class="w-9 h-9 flex items-center justify-center text-xs font-medium text-gray-700 border border-gray-200 rounded hover:border-black hover:text-black transition-colors">{{ $page }}</a>
+          @endif
+        @endforeach
+      @endif
+    @endforeach
 
     {{-- Next Page Link --}}
     @if ($paginator->hasMorePages())
-      <a href="{{ $paginator->nextPageUrl() }}" rel="next" class="px-4 py-2 rounded-xl bg-surface-container text-on-surface hover:bg-primary hover:text-white transition-colors flex items-center gap-1">
-        <span>Next</span>
-        <span class="material-symbols-outlined text-[16px]">chevron_right</span>
-      </a>
+      <a href="{{ $paginator->nextPageUrl() }}" rel="next" class="px-3 py-2 text-xs font-medium text-black border border-gray-300 rounded hover:bg-black hover:text-white transition-colors">Next</a>
     @else
-      <span class="px-4 py-2 rounded-xl bg-surface-container text-text-muted/60 cursor-not-allowed select-none flex items-center gap-1">
-        <span>Next</span>
-        <span class="material-symbols-outlined text-[16px]">chevron_right</span>
-      </span>
+      <span class="px-3 py-2 text-xs font-medium text-gray-300 border border-gray-200 rounded cursor-not-allowed">Next</span>
     @endif
-  </div>
+  </nav>
 @endif

@@ -7,12 +7,7 @@
   if (empty($metaPixelId)) {
       $metaPixelId = env('META_PIXEL_ID', '');
   }
-  if (empty($metaPixelId)) {
-      $metaPixelId = '28625456847108675';
-  }
-  $isConfirmationPage = request()->routeIs('frontend.order-confirmation') ? 'true' : 'false';
 @endphp
-{{-- If GTM is active, GTM container already injects and manages Meta Pixel to prevent duplicate events --}}
 @if(!$hasGtm && !empty($metaPixelId))
 <!-- Meta Pixel Code -->
 <script>

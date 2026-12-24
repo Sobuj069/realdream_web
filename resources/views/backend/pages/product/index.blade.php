@@ -257,7 +257,7 @@
                                 </select>
                             </div>
                             <div class="col-md-{{ env('APP_SUB_CATEGORY') == 'yes' ? '2' : '3' }} mt-1">
-                                <select name="category_id" id="" class="select2">
+                                <select name="category_id" id="filterCategoryId" class="select2">
                                     <option value="">{{ __('All Category') }}</option>
                                     @foreach ($categories as $item)
                                         <option
@@ -268,12 +268,22 @@
                             </div>
                             @if (env('APP_SUB_CATEGORY') == 'yes')
                                 <div class="col-md-2 mt-1">
-                                    <select name="sub_category_id" id="" class="select2">
+                                    <select name="sub_category_id" id="filterSubCategoryId" class="select2">
                                         <option value="">{{ __('All Sub Category') }}</option>
                                         @foreach ($subCategories ?? [] as $subItem)
                                             <option
                                                 value="{{ $subItem->id }}"{{ ($sub_category_id ?? '') == $subItem->id ? 'selected' : '' }}>
                                                 {{ $subItem->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-2 mt-1">
+                                    <select name="child_category_id" id="filterChildCategoryId" class="select2">
+                                        <option value="">{{ __('All Child Category') }}</option>
+                                        @foreach ($childCategories ?? [] as $childItem)
+                                            <option
+                                                value="{{ $childItem->id }}"{{ ($child_category_id ?? '') == $childItem->id ? 'selected' : '' }}>
+                                                {{ $childItem->name }}</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -394,9 +404,10 @@
                                     <th>{{ __('Category') }}</th>
                                     @if (env('APP_SUB_CATEGORY') == 'yes')
                                         <th>{{ __('Sub Category') }}</th>
+                                        <th>{{ __('Child Category') }}</th>
                                     @endif
                                     <th>{{ __('Cost') }}</th>
-                                    <th>{{ __('Price') }}</th>
+                                    <th>{{ __('Retail / Wholesale') }}</th>
                                     <th class="text-center">{{ __('Website') }}</th>
                                     <th class="text-center">{{ __('Free Delivery') }}</th>
                                     <th>{{ __('Homepage Sections') }}</th>
@@ -445,7 +456,7 @@
                                         <td>{{ $products->firstItem() ? ($products->firstItem() + $loop->index) : ($loop->index + 1) }}</td>
                                         <td>
                                             <div class="position-relative d-inline-block">
-                                                <img src="{{ $data->featured_image }}" class="rounded border shadow-xs" style="width: 44px; height: 44px; object-fit: contain; background: #fff;" alt="{{ $data->name }}">
+                                                <img src="{{ $data->featured_image }}" data-default-img="{{ $data->featured_image }}" id="prod_row_img_{{ $data->id }}" class="rounded border shadow-xs" style="width: 44px; height: 44px; object-fit: contain; background: #fff;" alt="{{ $data->name }}">
                                                 @if(count($data->gallery_images) > 1)
                                                     <span class="badge badge-pill badge-primary position-absolute" style="bottom: -5px; right: -5px; font-size: 9px; padding: 2px 5px;" title="{{ count($data->gallery_images) }} {{ __('photos') }}">
                                                         +{{ count($data->gallery_images) - 1 }}
@@ -469,12 +480,18 @@
                                                             @foreach ($data->product_variations as $variation)
                                                                 @if ($data->id == $variation->product_id)
                                                                     <option data-variation_id="{{ $variation->id }}"
+                                                                        data-image="{{ $variation->image_url }}"
                                                                         value="{{ $variation->size?->size }}-{{ $variation->color?->color }}">
                                                                         {{ $variation->size?->size }}-{{ $variation->color?->color }}
                                                                     </option>
                                                                 @endif
                                                             @endforeach
                                                         </select>
+                                                        <div class="d-flex flex-wrap align-items-center mt-1" style="gap: 4px;">
+                                                            @foreach ($data->product_variations->take(5) as $vThumb)
+                                                                <img src="{{ $vThumb->image_url }}" title="{{ trim(($vThumb->size?->size ?? '') . ' ' . ($vThumb->color?->color ?? '')) }}" onclick="var el=document.getElementById('prod_row_img_{{ $data->id }}'); if(el) el.src=this.src;" class="rounded border" style="width: 24px; height: 24px; object-fit: cover; cursor: pointer;">
+                                                            @endforeach
+                                                        </div>
                                                     </div>
                                                 @endif
                                             @endif
@@ -492,9 +509,15 @@
                                         <td>{{ $data->category?->name }}</td>
                                         @if (env('APP_SUB_CATEGORY') == 'yes')
                                             <td>{{ $data->subCategory?->name ?? '-' }}</td>
+                                            <td>{{ $data->childCategory?->name ?? '-' }}</td>
                                         @endif
                                         <td>{{ $data->purchase_price }}</td>
-                                        <td>{{ $data->selling_price }}</td>
+                                        <td>
+                                            <div class="font-weight-bold text-dark" style="font-size: 12px;">R: {{ number_format((float)$data->selling_price, 0) }}</div>
+                                            @if((float)($data->wholesale_price ?? 0) > 0)
+                                                <div class="text-primary font-weight-bold" style="font-size: 11px;">W: {{ number_format((float)$data->wholesale_price, 0) }}</div>
+                                            @endif
+                                        </td>
                                         <td class="text-center" style="vertical-align: middle;">
                                             <div class="custom-control custom-switch d-inline-block" title="{{ $data->show_on_website ? __('Visible on Website (Click to hide)') : __('Hidden from Website (Click to show)') }}">
                                                 <input type="checkbox" class="custom-control-input toggle-website-switch" id="web_switch_{{ $data->id }}" data-id="{{ $data->id }}" {{ $data->show_on_website ? 'checked' : '' }} style="cursor: pointer;">
@@ -1837,6 +1860,61 @@ $(document).on('change', '.toggle-website-switch', function() {
                     printWindow.close();
                 };
         }
+
+        // Cascading Category -> Sub Category -> Child Category filter dropdowns
+        $('#filterCategoryId').on('change', function() {
+            var catId = $(this).val();
+            var $sub = $('#filterSubCategoryId');
+            var $child = $('#filterChildCategoryId');
+            if ($child.length) {
+                $child.empty().append('<option value="">{{ __("All Child Category") }}</option>').trigger('change.select2');
+            }
+            if ($sub.length) {
+                if (catId) {
+                    $.get("{{ route('sub-category.by-category') }}", { category_id: catId }, function(data) {
+                        $sub.empty().append('<option value="">{{ __("All Sub Category") }}</option>');
+                        $.each(data, function(i, item) {
+                            $sub.append('<option value="' + item.id + '">' + item.name + '</option>');
+                        });
+                        $sub.trigger('change.select2');
+                    });
+                } else {
+                    $sub.empty().append('<option value="">{{ __("All Sub Category") }}</option>').trigger('change.select2');
+                }
+            }
+        });
+
+        $('#filterSubCategoryId').on('change', function() {
+            var subId = $(this).val();
+            var $child = $('#filterChildCategoryId');
+            if ($child.length) {
+                if (subId) {
+                    $.get("{{ route('child-category.by-subcategory') }}", { sub_category_id: subId }, function(data) {
+                        $child.empty().append('<option value="">{{ __("All Child Category") }}</option>');
+                        $.each(data, function(i, item) {
+                            $child.append('<option value="' + item.id + '">' + item.name + '</option>');
+                        });
+                        $child.trigger('change.select2');
+                    });
+                } else {
+                    $child.empty().append('<option value="">{{ __("All Child Category") }}</option>').trigger('change.select2');
+                }
+            }
+        });
+
+        // Variation-wise image swap on Product List table
+        $(document).on('change', '.variation_select', function() {
+            var productId = $(this).data('product-id');
+            var selectedImg = $(this).find('option:selected').data('image');
+            var $imgEl = $('#prod_row_img_' + productId);
+            if ($imgEl.length) {
+                if (selectedImg) {
+                    $imgEl.attr('src', selectedImg);
+                } else if ($imgEl.data('default-img')) {
+                    $imgEl.attr('src', $imgEl.data('default-img'));
+                }
+            }
+        });
 
         // Live image preview functions for Hollyland modal
         function previewHollylandImage(input) {

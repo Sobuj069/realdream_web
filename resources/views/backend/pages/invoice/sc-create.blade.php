@@ -3546,6 +3546,15 @@
                                                     <i class="fa fa-th-large"></i>
                                                 </button>
                                             </div>
+                                            {{-- Retail / Wholesale Price Mode Toggle (Default: Retail) --}}
+                                            <div class="col-auto px-1">
+                                                <input type="hidden" name="price_type" class="pos-price-type-input" value="retail">
+                                                <label class="mb-0 d-flex align-items-center px-2.5 py-1.5 rounded border shadow-xs pos-wholesale-box" style="height: 38px; cursor: pointer; background: #f8fafc; border-color: #cbd5e1; gap: 6px; user-select: none;">
+                                                    <input type="checkbox" class="pos-wholesale-checkbox" value="wholesale" style="width: 15px; height: 15px; cursor: pointer;">
+                                                    <span class="font-weight-bold pos-price-mode-label" style="font-size: 12px; color: #0f172a; white-space: nowrap;">Wholesale</span>
+                                                    <span class="badge badge-success pos-price-mode-badge" style="font-size: 10px;">Retail</span>
+                                                </label>
+                                            </div>
                                         </div>
                                         {{-- ===== Customer Quick History Panel ===== --}}
                                         <div class="customer-history-panel" style="display:none; background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border: 1px solid #bae6fd; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 12px; position: relative;">
@@ -4206,6 +4215,15 @@
                                             <button type="button" class="category-toggle-btn" style="margin-bottom: 0; height: 38px; width: 40px; display: flex; align-items: center; justify-content: center;" onclick="toggleCategorySidebarAlt()">
                                                 <i class="fa fa-th-large"></i>
                                             </button>
+                                        </div>
+                                        {{-- Retail / Wholesale Price Mode Toggle (Default: Retail) --}}
+                                        <div class="col-auto px-1">
+                                            <input type="hidden" name="price_type" class="pos-price-type-input" value="retail">
+                                            <label class="mb-0 d-flex align-items-center px-2.5 py-1.5 rounded border shadow-xs pos-wholesale-box" style="height: 38px; cursor: pointer; background: #f8fafc; border-color: #cbd5e1; gap: 6px; user-select: none;">
+                                                <input type="checkbox" class="pos-wholesale-checkbox" value="wholesale" style="width: 15px; height: 15px; cursor: pointer;">
+                                                <span class="font-weight-bold pos-price-mode-label" style="font-size: 12px; color: #0f172a; white-space: nowrap;">Wholesale</span>
+                                                <span class="badge badge-success pos-price-mode-badge" style="font-size: 10px;">Retail</span>
+                                            </label>
                                         </div>
                                     </div>
                                     {{-- ===== Customer Quick History Panel (Alt Layout) ===== --}}
@@ -6416,17 +6434,21 @@
                 displayStock = data.stock_qty;
             }
 
+            let initialRowImg = data.product.thumbnail_url || "{{ asset('backend/images/no_images.png') }}";
             if (data.variations && data.variations.length > 0) {
                 variation_data += `<input type="text" class="has_size" data-has-size="true" hidden>
                 <select name="variation_id[]" class="form-control size" required>
-                <option value="">{{ __('Select Variation') }}</option>`;
+                <option value="" data-image="${initialRowImg}">{{ __('Select Variation') }}</option>`;
 
                 $.each(data.variations, function(idx, value) {
                     let isOutOfStock = parseFloat(value.stock) <= 0;
                     let isMatch = variation_code && (String(variation_code) === String(value.id));
                     let selected = isMatch ? "selected" : "";
+                    if (isMatch && value.image) {
+                        initialRowImg = value.image;
+                    }
                     let disableAttr = (isOutOfStock && !isMatch && !skipStockCheck && !isPreOrderMode()) ? 'disabled' : '';
-                    variation_data += `<option stock='${value.stock}' value='${value.id}' ${selected} ${disableAttr}>
+                    variation_data += `<option stock='${value.stock}' data-image='${value.image || initialRowImg}' value='${value.id}' ${selected} ${disableAttr}>
                     ${value.size || ''} - ${value.color || ''} - ${value.stock}${isOutOfStock ? ' (Out of Stock)' : ''}</option>`;
                 });
 
@@ -6481,10 +6503,16 @@
                 `;
             }
 
+            let retailPrice = parseFloat(data.product.selling_price) || 0;
+            let wholesalePrice = parseFloat(data.product.wholesale_price) || 0;
+            let effectiveRate = (typeof isPosWholesaleMode === 'function' && isPosWholesaleMode() && wholesalePrice > 0)
+                ? wholesalePrice
+                : retailPrice;
+
             let initialSubtotal = calculate_sub_total(
                 1,
                 0,
-                data.product.selling_price || 0,
+                effectiveRate,
                 (data.product.unit && data.product.unit.related_value) ? data.product.unit.related_value : 1,
                 (data.product.unit && data.product.unit.related_unit != null) ? "true" : "false"
             );
@@ -6533,16 +6561,21 @@
             }
 
             let dom = `
-                    <tr id="tbody_tr" class="item-row" data-is-service="${data.product.is_service || 0}" data-product-id="${data.product.id}">
-                        <td class="table_data_style_left text-left" style="width: 30%; min-width: 130px;">
-                            <span class="font-weight-bold">${data.product.name}</span>
-                            ${data.product.is_service == 1 ? `<div class="text-info small mt-1 fw-bold">Cost: ${data.product.purchase_price || '0.00'} | Sale: ${data.product.selling_price || '0.00'}</div>` : ''}
-                            <div class="mt-1">${variation_data}</div>
-                            <div class="product-description-container mt-1 d-flex align-items-center">
-                                <span class="product-desc-text text-muted small" style="max-width: 180px; display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${data.product.description || ''}</span>
-                                <a href="javascript:void(0)" class="edit-description-btn ml-2" data-id="${data.product.id}" data-name="${data.product.name.replace(/"/g, '&quot;')}" style="cursor: pointer;">
-                                    <i class="fa fa-edit text-primary" style="font-size: 13px;"></i>
-                                </a>
+                    <tr id="tbody_tr" class="item-row" data-is-service="${data.product.is_service || 0}" data-product-id="${data.product.id}" data-retail-price="${retailPrice}" data-wholesale-price="${wholesalePrice > 0 ? wholesalePrice : retailPrice}">
+                        <td class="table_data_style_left text-left" style="width: 30%; min-width: 150px;">
+                            <div class="d-flex align-items-start" style="gap: 8px;">
+                                <img src="${initialRowImg}" class="pos-row-thumb rounded border" style="width: 38px; height: 38px; object-fit: cover; flex-shrink: 0; background: #fff;" alt="">
+                                <div class="flex-grow-1" style="min-width: 0;">
+                                    <span class="font-weight-bold d-block">${data.product.name}</span>
+                                    ${data.product.is_service == 1 ? `<div class="text-info small mt-1 fw-bold">Cost: ${data.product.purchase_price || '0.00'} | Sale: ${data.product.selling_price || '0.00'}</div>` : ''}
+                                    <div class="mt-1">${variation_data}</div>
+                                    <div class="product-description-container mt-1 d-flex align-items-center">
+                                        <span class="product-desc-text text-muted small" style="max-width: 150px; display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${data.product.description || ''}</span>
+                                        <a href="javascript:void(0)" class="edit-description-btn ml-2" data-id="${data.product.id}" data-name="${data.product.name.replace(/"/g, '&quot;')}" style="cursor: pointer;">
+                                            <i class="fa fa-edit text-primary" style="font-size: 13px;"></i>
+                                        </a>
+                                    </div>
+                                </div>
                             </div>
                             <input type="hidden" class="name" 
                                 value="${name.replace(/[&\/\\#,+()$~%.'":*?<>{}]/g, '')}" name="name[]" />
@@ -6551,7 +6584,8 @@
                         <td style="width: 12%; min-width: 80px;">
                             <input type="text" style="width: 100%;" 
                                 class="form-control rate" 
-                                name="rate[]" value="${data.product.selling_price || 0}" placeholder="Rate" />
+                                name="rate[]" value="${effectiveRate}" placeholder="Rate" />
+                            ${wholesalePrice > 0 ? `<div class="text-muted text-center mt-1" style="font-size: 10px;">R:${retailPrice} | W:${wholesalePrice}</div>` : ''}
                             @if (env('SHOW_COST_RATE_IN_POS') == 'yes')
                                 <div class="text-danger small mt-1 font-weight-bold text-center cost-rate-label" style="font-size: 11px;">
                                     Cost: ${parseFloat(data.product.purchase_price || 0).toFixed(2)}
@@ -6612,6 +6646,74 @@
 
             $("#tbody").prepend(dom);
         }
+
+        // ===== Wholesale vs Retail Sale Mode Engine (Default: Retail) =====
+        function isPosWholesaleMode() {
+            return $('.pos-wholesale-checkbox:checked').length > 0;
+        }
+
+        function refreshPosWholesaleState() {
+            const isWs = isPosWholesaleMode();
+            $('.pos-price-type-input').val(isWs ? 'wholesale' : 'retail');
+            $('.pos-price-mode-badge').each(function() {
+                if (isWs) {
+                    $(this).removeClass('badge-success').addClass('badge-warning text-dark').text('Wholesale');
+                } else {
+                    $(this).removeClass('badge-warning text-dark').addClass('badge-success').text('Retail');
+                }
+            });
+            $('.pos-wholesale-box').css({
+                'background': isWs ? '#fff7ed' : '#f8fafc',
+                'border-color': isWs ? '#f97316' : '#cbd5e1'
+            });
+
+            // Update all existing rows in POS cart
+            $('#tbody tr.item-row').each(function() {
+                const $row = $(this);
+                const retailP = parseFloat($row.attr('data-retail-price'));
+                const wsP = parseFloat($row.attr('data-wholesale-price'));
+                if (!isNaN(retailP)) {
+                    const targetRate = (isWs && !isNaN(wsP) && wsP > 0) ? wsP : retailP;
+                    const $rateInput = $row.find('.rate');
+                    $rateInput.val(targetRate);
+                    if (typeof handle_change === 'function') {
+                        handle_change($rateInput);
+                    }
+                }
+            });
+
+            // Update displayed price on right-side POS product cards
+            $('.product-bar.product').each(function() {
+                const $card = $(this);
+                const retailP = parseFloat($card.attr('data-retail-price'));
+                const wsP = parseFloat($card.attr('data-wholesale-price'));
+                const $priceEl = $card.find('.pos-card-price');
+                if ($priceEl.length && !isNaN(retailP)) {
+                    const curr = $priceEl.attr('data-currency') || 'TK';
+                    const showP = (isWs && !isNaN(wsP) && wsP > 0) ? wsP : retailP;
+                    $priceEl.text(showP + ' ' + curr);
+                }
+            });
+
+            if (typeof estimatedAmount === 'function') {
+                estimatedAmount();
+            }
+        }
+
+        $(document).on('change', '.pos-wholesale-checkbox', function() {
+            const checked = $(this).is(':checked');
+            $('.pos-wholesale-checkbox').prop('checked', checked);
+            refreshPosWholesaleState();
+        });
+
+        // Swap POS row thumbnail image when variation dropdown changes
+        $(document).on('change', '#tbody select[name="variation_id[]"]', function() {
+            const $row = $(this).closest('tr');
+            const varImg = $(this).find('option:selected').attr('data-image');
+            if (varImg) {
+                $row.find('.pos-row-thumb').attr('src', varImg);
+            }
+        });
 
         function parseStockText(stockText, has_sub_unit, related_by = 1) {
 

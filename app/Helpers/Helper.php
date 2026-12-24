@@ -115,7 +115,7 @@ function check_permission($routeName)
         'login', 'logout', 'register', 'password', 'verification',
         'user-profile-information', 'user-password', 'two-factor',
         'profile', 'sanctum', 'livewire', 'ignition', 'store', 'get',
-        'expense-category', 'user-role', 'otp', 'banner'
+        'expense-category', 'user-role', 'otp', 'banner', 'coupon', 'review', 'storefront'
     ];
     if (in_array($routeName[0], $publicModules)) {
         return true;
@@ -126,6 +126,20 @@ function check_permission($routeName)
     }
     $authUserPermissions = auth()->user()->role->permission;
     $authUserPermissions = json_decode($authUserPermissions, true);
+
+    // Special handling for child-category module (inherits sub-category or category permission if not explicitly set)
+    if ($routeName[0] === 'child-category') {
+        if (isset($authUserPermissions['child-category'][$routeName[1]])) {
+            return (bool) $authUserPermissions['child-category'][$routeName[1]];
+        }
+        if (isset($authUserPermissions['sub-category'][$routeName[1]])) {
+            return (bool) $authUserPermissions['sub-category'][$routeName[1]];
+        }
+        if (isset($authUserPermissions['category'][$routeName[1]])) {
+            return (bool) $authUserPermissions['category'][$routeName[1]];
+        }
+        return false;
+    }
 
     // Special handling for website-orders module
     if ($routeName[0] === 'website-orders') {

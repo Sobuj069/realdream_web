@@ -29,6 +29,11 @@ class Category extends Model
         return $this->hasMany(SubCategory::class, 'category_id');
     }
 
+    public function childCategories()
+    {
+        return $this->hasMany(ChildCategory::class, 'category_id');
+    }
+
     public function getImageUrlAttribute()
     {
         if (!empty($this->image)) {

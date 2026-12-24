@@ -58,6 +58,16 @@ class Product extends Model
         return $this->belongsTo(Brand::class);
     }
 
+    public function reviews()
+    {
+        return $this->hasMany(ProductReview::class)->latest('id');
+    }
+
+    public function approvedReviews()
+    {
+        return $this->hasMany(ProductReview::class)->where('status', 1)->latest('id');
+    }
+
     public function unit()
     {
         return $this->belongsTo(Unit::class);
@@ -70,6 +80,10 @@ class Product extends Model
     public function subCategory()
     {
         return $this->belongsTo(SubCategory::class, 'sub_category_id');
+    }
+    public function childCategory()
+    {
+        return $this->belongsTo(ChildCategory::class, 'child_category_id');
     }
     public function invoiceItems()
     {

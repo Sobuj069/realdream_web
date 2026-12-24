@@ -9,8 +9,9 @@ class ProductVariation extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['size_id', 'color_id','product_id', 'variation_id'];
+    protected $fillable = ['size_id', 'color_id', 'product_id', 'variation_id', 'image'];
 
+    protected $appends = ['image_url'];
 
     public function product()
     {
@@ -19,14 +20,51 @@ class ProductVariation extends Model
 
     public function size()
     {
-        return $this->belongsTo('App\Models\ProductSize','size_id','id');
-        // return $this->belongsTo(ProductSize::class);
+        return $this->belongsTo('App\Models\ProductSize', 'size_id', 'id');
     }
 
     public function color()
     {
-        return $this->belongsTo('App\Models\ProductColor','color_id','id');
-        // return $this->belongsTo(ProductColor::class);
+        return $this->belongsTo('App\Models\ProductColor', 'color_id', 'id');
+    }
+
+    public function getHasCustomImageAttribute(): bool
+    {
+        if (empty($this->image)) {
+            return false;
+        }
+        if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+            return true;
+        }
+        return file_exists(public_path('uploads/variations/' . $this->image))
+            || file_exists(public_path('uploads/products/' . $this->image));
+    }
+
+    public function getImageUrlAttribute(): string
+    {
+        if (!empty($this->image)) {
+            if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+                return $this->image;
+            }
+            if (file_exists(public_path('uploads/variations/' . $this->image))) {
+                return asset('uploads/variations/' . $this->image);
+            }
+            if (file_exists(public_path('uploads/products/' . $this->image))) {
+                return asset('uploads/products/' . $this->image);
+            }
+        }
+
+        if ($this->relationLoaded('product') && $this->product) {
+            return $this->product->thumbnail_url;
+        }
+        if ($this->product_id) {
+            $prod = $this->product()->first();
+            if ($prod) {
+                return $prod->thumbnail_url;
+            }
+        }
+
+        return asset('backend/images/no_images.png');
     }
 
     public function hasTransactions()

@@ -940,6 +940,17 @@
                 <span class="sidebar-label">{{ __('Sub Category') }}</span>
             </a>
         @endif
+        @if (check_permission('child-category.index'))
+            <a href="{{ route('child-category.index') }}"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14.5px] font-medium transition-all duration-200 mb-0.5 {{ $currentRoute === 'child-category.index' ? 'active' : 'text-slate-300 hover:bg-slate-700/60 hover:text-white' }}">
+                <span class="flex-shrink-0 w-[22px] h-[22px]">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" />
+                    </svg>
+                </span>
+                <span class="sidebar-label">{{ __('Child Category') }}</span>
+            </a>
+        @endif
         @endif
         @endif
 
@@ -967,6 +978,39 @@
                 </svg>
             </span>
             <span class="sidebar-label">{{ __('Banners & Sliders') }}</span>
+        </a>
+
+        {{-- Coupons & Vouchers --}}
+        <a href="{{ route('coupon.index') }}"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14.5px] font-medium transition-all duration-200 mb-0.5 {{ str_starts_with($currentRoute, 'coupon.') ? 'active' : 'text-slate-300 hover:bg-slate-700/60 hover:text-white' }}">
+            <span class="flex-shrink-0 w-[22px] h-[22px] text-emerald-400">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />
+                </svg>
+            </span>
+            <span class="sidebar-label">{{ __('Coupons & Vouchers') }}</span>
+        </a>
+
+        {{-- Product Reviews --}}
+        <a href="{{ route('review.index') }}"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14.5px] font-medium transition-all duration-200 mb-0.5 {{ str_starts_with($currentRoute, 'review.') ? 'active' : 'text-slate-300 hover:bg-slate-700/60 hover:text-white' }}">
+            <span class="flex-shrink-0 w-[22px] h-[22px] text-yellow-400">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+                </svg>
+            </span>
+            <span class="sidebar-label">{{ __('Product Reviews') }}</span>
+        </a>
+
+        {{-- Storefront Dynamic Settings --}}
+        <a href="{{ route('storefront.settings') }}"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14.5px] font-medium transition-all duration-200 mb-0.5 {{ str_starts_with($currentRoute, 'storefront.settings') ? 'active' : 'text-slate-300 hover:bg-slate-700/60 hover:text-white' }}">
+            <span class="flex-shrink-0 w-[22px] h-[22px] text-sky-400">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
+                </svg>
+            </span>
+            <span class="sidebar-label">{{ __('Storefront Settings') }}</span>
         </a>
 
         {{-- Policy & Legal Pages --}}

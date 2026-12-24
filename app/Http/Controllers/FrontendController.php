@@ -7,12 +7,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\SubCategory;
+use App\Models\ChildCategory;
 use App\Models\Brand;
 use App\Models\WebsiteOrder;
 use App\Models\WebsiteOrderItem;
 use App\Models\Invoice;
 use App\Models\Customer;
 use App\Models\Branch;
+use App\Models\Coupon;
+use App\Models\ProductReview;
+use App\Models\PurchaseItem;
 use App\Services\CategoryNavService;
 use App\Services\MetaCapiService;
 
@@ -398,13 +403,13 @@ class FrontendController extends Controller
                 'id' => $p->id,
                 'name' => $p->name,
                 'barcode' => $p->barcode,
-                'category' => $p->category?->name ?? 'Gear',
+                'category' => $p->category?->name ?? 'Collection',
                 'price' => (float)$p->selling_price,
-                'formatted_price' => '৳ ' . number_format($p->selling_price, 0),
-                'old_price' => $p->dis_selling_price ? ('৳ ' . number_format($p->dis_selling_price, 0)) : null,
+                'formatted_price' => 'TK ' . number_format($p->selling_price, 0),
+                'old_price' => ($p->dis_selling_price && $p->dis_selling_price > $p->selling_price) ? ('TK ' . number_format($p->dis_selling_price, 0)) : null,
                 'image' => $p->featured_image,
                 'has_real_image' => $p->has_real_image,
-                'url' => route('frontend.product.details', $p->id)
+                'url' => route('frontend.product.details', $p->slug ?: $p->id)
             ];
         });
 
@@ -439,71 +444,120 @@ class FrontendController extends Controller
             $gallery = [$dbProduct->thumbnail_url ?: asset('backend/images/no_images.png')];
         }
 
+        // Load variation-wise images & options
+        $dbProduct->loadMissing(['product_variations.size', 'product_variations.color']);
+        $variationsList = [];
+        foreach ($dbProduct->product_variations as $pv) {
+            $varImg = $pv->image_url;
+            if ($pv->has_custom_image && !in_array($varImg, $gallery, true)) {
+                $gallery[] = $varImg;
+            }
+            $variationsList[] = [
+                'id' => $pv->id,
+                'size_id' => $pv->size_id,
+                'size' => $pv->size?->size ?? '',
+                'color_id' => $pv->color_id,
+                'color' => $pv->color?->color ?? '',
+                'image' => $varImg,
+                'has_custom_image' => $pv->has_custom_image,
+            ];
+        }
+
         $rawDescription = $dbProduct->description ?: '';
-        $overview = $rawDescription ? strip_tags($rawDescription) : 'Professional production and camera equipment with official warranty from CAMERA BD.';
+        $siteLabel = (function_exists('get_setting') && get_setting('com_name') && stripos(get_setting('com_name'), 'camera bd') === false) ? get_setting('com_name') : 'Real Dream';
+        $overview = $rawDescription ? strip_tags($rawDescription) : ('Authentic quality product available at ' . $siteLabel . ' with nationwide delivery.');
         if (strlen($overview) > 600) {
             $overview = substr($overview, 0, 600) . '...';
         }
 
-        $warrantyStr = 'Official Importer Warranty';
+        $warrantyStr = 'Official Store Warranty';
         if ($dbProduct->warranty && $dbProduct->warranty->name) {
             $warrantyStr = $dbProduct->warranty->name;
         } elseif ($dbProduct->has_warranty && $dbProduct->warranty_value) {
             $warrantyStr = $dbProduct->warranty_value . ' ' . ($dbProduct->warranty_unit ?? 'Month') . ' Warranty';
         }
 
+        $rawFeatures = function_exists('get_setting') ? (string) get_setting('product_default_features') : '';
+        $featuresList = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $rawFeatures))));
+
+        $approvedReviews = $dbProduct->relationLoaded('approvedReviews')
+            ? $dbProduct->approvedReviews
+            : ProductReview::where('product_id', $dbProduct->id)->where('status', 1)->latest('id')->get();
+        $reviewsCount = $approvedReviews->count();
+        $avgRating = $reviewsCount > 0 ? round($approvedReviews->avg('rating'), 1) : 0;
+
+        $stockBranches = [];
+        try {
+            $branchStocks = PurchaseItem::where('product_id', $dbProduct->id)
+                ->selectRaw('branch_id, SUM(stock_qty) as total_stock')
+                ->groupBy('branch_id')
+                ->havingRaw('SUM(stock_qty) > 0')
+                ->pluck('total_stock', 'branch_id');
+            if ($branchStocks->isNotEmpty()) {
+                $stockBranches = Branch::withoutGlobalScopes()
+                    ->whereIn('id', $branchStocks->keys())
+                    ->where('id', '!=', 1)
+                    ->where('status', 1)
+                    ->pluck('name')
+                    ->toArray();
+            }
+        } catch (\Throwable $e) {
+            $stockBranches = [];
+        }
+
         return [
             'id' => $dbProduct->id,
             'slug' => !empty($dbProduct->slug) ? $dbProduct->slug : (\Illuminate\Support\Str::slug($dbProduct->name) ?: (string)$dbProduct->id),
             'name' => $dbProduct->name,
-            'category' => $dbProduct->category?->name ?? 'Cinema & Gear',
-            'brand' => $dbProduct->brand?->name ?? 'Official Brand',
-            'sku' => $dbProduct->barcode ?? ('CB-' . $dbProduct->id),
+            'category' => $dbProduct->category?->name ?? 'Collection',
+            'category_slug' => $dbProduct->category ? \Illuminate\Support\Str::slug($dbProduct->category->name) : 'all',
+            'sub_category' => $dbProduct->subCategory?->name ?? '',
+            'sub_category_slug' => $dbProduct->subCategory ? \Illuminate\Support\Str::slug($dbProduct->subCategory->name) : '',
+            'child_category' => $dbProduct->childCategory?->name ?? '',
+            'child_category_slug' => $dbProduct->childCategory ? ($dbProduct->childCategory->slug ?: \Illuminate\Support\Str::slug($dbProduct->childCategory->name)) : '',
+            'brand' => $dbProduct->brand?->name ?? $siteLabel,
+            'sku' => $dbProduct->barcode ?? ('RD-' . $dbProduct->id),
             'price' => $price,
+            'wholesale_price' => (float)($dbProduct->wholesale_price ?? 0),
             'old_price' => $oldPrice > $price ? $oldPrice : null,
             'discount' => $discount,
             'is_free_delivery' => (int)($dbProduct->is_free_delivery ?? 0),
-            'rating' => 4.9,
-            'reviews_count' => 15 + ($dbProduct->id % 25),
-            'in_stock' => true,
-            'stock_branches' => ['Jamuna Future Park Flagship Store, Level-4'],
+            'rating' => $avgRating,
+            'reviews_count' => $reviewsCount,
+            'reviews_list' => $approvedReviews,
+            'in_stock' => ($dbProduct->main_qty === null || (float)$dbProduct->main_qty > 0),
+            'stock_branches' => $stockBranches,
             'warranty' => $warrantyStr,
             'images' => $gallery,
+            'variations' => $variationsList,
             'description' => $rawDescription,
             'overview' => $overview,
-            'features' => [
-                '100% Genuine and Official Channel Importer Product',
-                'High quality components & durable chassis',
-                'Full kit and official packaging included',
-                'Fast express delivery and store pickup across Bangladesh'
-            ],
+            'features' => $featuresList,
             'specs' => [
-                'Category' => $dbProduct->category?->name ?? 'General Gear',
-                'Brand' => $dbProduct->brand?->name ?? 'Official Brand',
-                'Model / Barcode' => $dbProduct->barcode ?? ('CB-' . $dbProduct->id),
+                'Category' => $dbProduct->category?->name ?? 'General',
+                'Brand' => $dbProduct->brand?->name ?? $siteLabel,
+                'Product Code' => $dbProduct->barcode ?? ('RD-' . $dbProduct->id),
                 'Warranty' => $warrantyStr,
             ],
             'box_contents' => [
-                $dbProduct->name . ' Unit',
-                'Standard Accessories & Cables',
-                'Warranty Documentation & Guide'
+                $dbProduct->name,
+                'Original Packaging',
+                'Invoice & Support Documentation'
             ]
         ];
     }
 
     /**
-     * Product Details Page
+     * Product Details Page (100% DB-driven, no mock camera fallback)
      */
-    public function productDetails($slug = 'sony-fx30')
+    public function productDetails($slug = null)
     {
-        $catalog = $this->getCatalog();
         $product = null;
         $related = [];
 
-        // Try to find in database first (by slug, ID, barcode, or matching name)
         $dbProduct = null;
         if (!empty($slug)) {
-            $dbProduct = Product::with(['brand', 'category', 'subCategory', 'warranty'])
+            $dbProduct = Product::with(['brand', 'category', 'subCategory', 'warranty', 'approvedReviews'])
                 ->where('is_service', 0)
                 ->where('show_on_website', 1)
                 ->where('slug', $slug)
@@ -511,14 +565,14 @@ class FrontendController extends Controller
         }
 
         if (!$dbProduct && is_numeric($slug)) {
-            $dbProduct = Product::with(['brand', 'category', 'subCategory', 'warranty'])
+            $dbProduct = Product::with(['brand', 'category', 'subCategory', 'warranty', 'approvedReviews'])
                 ->where('is_service', 0)
                 ->where('show_on_website', 1)
                 ->find($slug);
         }
 
-        if (!$dbProduct) {
-            $dbProduct = Product::with(['brand', 'category', 'subCategory', 'warranty'])
+        if (!$dbProduct && !empty($slug)) {
+            $dbProduct = Product::with(['brand', 'category', 'subCategory', 'warranty', 'approvedReviews'])
                 ->where('is_service', 0)
                 ->where('show_on_website', 1)
                 ->where(function($q) use ($slug) {
@@ -530,47 +584,90 @@ class FrontendController extends Controller
                 ->first();
         }
 
-        if ($dbProduct) {
-            // URL normalization: if accessed by numeric ID, redirect to slug URL so top URL always shows slug
-            $canonicalSlug = !empty($dbProduct->slug) ? $dbProduct->slug : \Illuminate\Support\Str::slug($dbProduct->name);
-            if (!empty($canonicalSlug) && $slug !== $canonicalSlug && is_numeric($slug)) {
-                return redirect()->route('frontend.product.details', $canonicalSlug, 301);
-            }
+        if (!$dbProduct) {
+            abort(404);
+        }
 
-            $product = $this->formatDbProduct($dbProduct);
+        $canonicalSlug = !empty($dbProduct->slug) ? $dbProduct->slug : \Illuminate\Support\Str::slug($dbProduct->name);
+        if (!empty($canonicalSlug) && $slug !== $canonicalSlug && is_numeric($slug)) {
+            return redirect()->route('frontend.product.details', $canonicalSlug, 301);
+        }
 
-            // Fetch related products from DB
-            $relatedQuery = Product::with(['brand', 'category', 'subCategory', 'warranty'])
+        $product = $this->formatDbProduct($dbProduct);
+
+        $relatedQuery = Product::with(['brand', 'category', 'subCategory', 'warranty'])
+            ->where('is_service', 0)
+            ->where('show_on_website', 1)
+            ->where('id', '!=', $dbProduct->id);
+
+        if ($dbProduct->category_id) {
+            $relatedQuery->where('category_id', $dbProduct->category_id);
+        }
+
+        $relatedDb = $relatedQuery->latest('id')->take(4)->get();
+        if ($relatedDb->isEmpty()) {
+            $relatedDb = Product::with(['brand', 'category', 'subCategory', 'warranty'])
                 ->where('is_service', 0)
                 ->where('show_on_website', 1)
-                ->where('id', '!=', $dbProduct->id);
-
-            if ($dbProduct->category_id) {
-                $relatedQuery->where('category_id', $dbProduct->category_id);
-            }
-
-            $relatedDb = $relatedQuery->latest('id')->take(4)->get();
-            if ($relatedDb->isNotEmpty()) {
-                $related = $relatedDb->map(function($p) {
-                    return $this->formatDbProduct($p);
-                })->filter()->values()->toArray();
-            }
-        } elseif (isset($catalog[$slug])) {
-            $product = $catalog[$slug];
-        } else {
-            // Find closest or default to Sony FX30
-            $product = $catalog['sony-fx30'];
-            $product['name'] = ucwords(str_replace('-', ' ', $slug));
+                ->where('id', '!=', $dbProduct->id)
+                ->latest('id')
+                ->take(4)
+                ->get();
         }
 
-        if (empty($related)) {
-            $related = array_filter($catalog, function($item) use ($product) {
-                return ($item['slug'] ?? '') !== ($product['slug'] ?? '');
-            });
-            $related = array_slice($related, 0, 4);
-        }
+        $related = $relatedDb->map(fn($p) => $this->formatDbProduct($p))->filter()->values()->toArray();
 
         return view('frontend.product-details', compact('product', 'related'));
+    }
+
+    /**
+     * Public AJAX: Validate & preview Coupon / Voucher code
+     */
+    public function applyCoupon(Request $request)
+    {
+        $code = (string) $request->input('code', '');
+        $subtotal = max(0, (float) $request->input('subtotal', 0));
+        $result = Coupon::validateForSubtotal($code, $subtotal);
+
+        return response()->json([
+            'success' => $result['valid'],
+            'message' => $result['message'],
+            'code' => $result['code'] ?? null,
+            'discount' => (float) ($result['discount'] ?? 0),
+        ], $result['valid'] ? 200 : 422);
+    }
+
+    /**
+     * Public POST: Submit Product Review (pending admin approval)
+     */
+    public function submitReview(Request $request, $productId)
+    {
+        $product = Product::findOrFail($productId);
+        $data = $request->validate([
+            'customer_name' => 'required|string|max:120',
+            'customer_phone' => 'nullable|string|max:30',
+            'rating' => 'required|integer|min:1|max:5',
+            'comment' => 'required|string|min:5|max:2000',
+        ]);
+
+        ProductReview::create([
+            'product_id' => $product->id,
+            'customer_name' => trim($data['customer_name']),
+            'customer_phone' => !empty($data['customer_phone']) ? trim($data['customer_phone']) : null,
+            'rating' => (int) $data['rating'],
+            'comment' => trim($data['comment']),
+            'is_verified' => false,
+            'status' => 0, // Pending admin approval
+        ]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'ধন্যবাদ! আপনার রিভিউটি জমা হয়েছে। অ্যাডমিন অনুমোদনের পর এটি প্রকাশিত হবে।',
+            ]);
+        }
+
+        return back()->with('success', 'ধন্যবাদ! আপনার রিভিউটি জমা হয়েছে। অ্যাডমিন অনুমোদনের পর এটি প্রকাশিত হবে।');
     }
 
     /**
@@ -588,7 +685,7 @@ class FrontendController extends Controller
     {
         $todayStr = date('Ymd');
         $randomSuffix = strtoupper(substr(uniqid(), -4));
-        $orderNo = 'CB-' . $todayStr . '-' . $randomSuffix;
+        $orderNo = 'RD-' . $todayStr . '-' . $randomSuffix;
 
         return view('frontend.checkout', compact('orderNo'));
     }
@@ -666,9 +763,9 @@ class FrontendController extends Controller
                 Cache::put($cacheKey, $attempts, now()->addHours(24));
 
                 $rawPhone = function_exists('get_setting') ? get_setting('com_phone') : null;
-                $digits = preg_replace('/[^0-9]/', '', $rawPhone ?: '01352146344');
+                $digits = preg_replace('/[^0-9]/', '', $rawPhone ?: '01700000000');
                 $whatsappDigits = str_starts_with($digits, '880') ? $digits : (str_starts_with($digits, '0') ? ('88' . $digits) : ('880' . $digits));
-                $siteName = function_exists('get_setting') && get_setting('com_name') ? get_setting('com_name') : 'CAMERA BD';
+                $siteName = function_exists('get_setting') && get_setting('com_name') ? get_setting('com_name') : 'Real Dream';
 
                 $waMessage = "Hello {$siteName}! I have already placed Order #{$existingOrderNo} within the last 24 hours, and I want to order additional products or need assistance.";
                 $whatsappUrl = "https://wa.me/{$whatsappDigits}?text=" . urlencode($waMessage);
@@ -703,7 +800,7 @@ class FrontendController extends Controller
         if (empty($orderNo) || WebsiteOrder::where('order_no', $orderNo)->exists()) {
             $todayStr = date('Ymd');
             $randomSuffix = strtoupper(substr(uniqid(), -4));
-            $orderNo = 'CB-' . $todayStr . '-' . $randomSuffix;
+            $orderNo = 'RD-' . $todayStr . '-' . $randomSuffix;
         }
 
         // Calculate pricing
@@ -744,19 +841,23 @@ class FrontendController extends Controller
             }
         }
 
+        $insideCharge = (function_exists('get_setting') && get_setting('delivery_charge_inside_dhaka') !== '')
+            ? (float) get_setting('delivery_charge_inside_dhaka')
+            : 100.0;
+        $outsideCharge = (function_exists('get_setting') && get_setting('delivery_charge_outside_dhaka') !== '')
+            ? (float) get_setting('delivery_charge_outside_dhaka')
+            : 150.0;
+
         $deliveryZone = $request->input('delivery_zone', 'inside_dhaka');
         if ($isEntireOrderFreeDelivery) {
             $shippingCost = 0.00;
             $deliveryMethod = 'Free Delivery (ফ্রি ডেলিভারি)';
         } else {
-            $shippingCost = floatval($request->input('shipping_cost', 0));
-            if ($shippingCost <= 0) {
-                $shippingCost = ($deliveryZone === 'outside_dhaka') ? 150.00 : 100.00;
-            }
+            $shippingCost = ($deliveryZone === 'outside_dhaka') ? $outsideCharge : $insideCharge;
 
             $deliveryMethod = $request->input('delivery_method');
             if (empty($deliveryMethod)) {
-                $deliveryMethod = ($deliveryZone === 'outside_dhaka' || $shippingCost == 150)
+                $deliveryMethod = ($deliveryZone === 'outside_dhaka')
                     ? 'Courier Delivery (Outside Dhaka)'
                     : 'Express Home Delivery (Inside Dhaka)';
             }
@@ -764,15 +865,26 @@ class FrontendController extends Controller
 
         $city = $request->input('city');
         if (empty($city)) {
-            $city = ($deliveryZone === 'outside_dhaka' || $shippingCost == 150) ? 'Outside Dhaka' : 'Dhaka';
+            $city = ($deliveryZone === 'outside_dhaka') ? 'Outside Dhaka' : 'Dhaka';
         }
 
         $division = $request->input('division');
         if (empty($division)) {
-            $division = ($deliveryZone === 'outside_dhaka' || $shippingCost == 150) ? 'Outside Dhaka' : 'Dhaka Division';
+            $division = ($deliveryZone === 'outside_dhaka') ? 'Outside Dhaka' : 'Dhaka Division';
         }
 
-        $discount = floatval($request->input('discount', 0));
+        // Server-side authoritative coupon validation
+        $discount = 0.00;
+        $appliedCoupon = null;
+        $appliedCouponCode = null;
+        if ($request->filled('coupon_code')) {
+            $couponResult = Coupon::validateForSubtotal((string) $request->input('coupon_code'), $subtotal);
+            if ($couponResult['valid']) {
+                $discount = (float) $couponResult['discount'];
+                $appliedCoupon = $couponResult['coupon'];
+                $appliedCouponCode = $couponResult['code'];
+            }
+        }
         $totalAmount = max(0, $subtotal + $shippingCost - $discount);
 
         // Find or create Customer in customers table if exists
@@ -816,6 +928,7 @@ class FrontendController extends Controller
                 'shipping_cost' => $shippingCost,
                 'subtotal' => $subtotal,
                 'discount' => $discount,
+                'coupon_code' => $appliedCouponCode,
                 'total_amount' => $totalAmount,
                 'payment_method' => $request->input('payment_method', 'Cash On Delivery'),
                 'payment_status' => 'unpaid',
@@ -858,6 +971,10 @@ class FrontendController extends Controller
                     'quantity' => $qty,
                     'total_price' => $lineTotal,
                 ]);
+            }
+
+            if ($appliedCoupon) {
+                $appliedCoupon->increment('used_count');
             }
 
             DB::commit();
@@ -1186,10 +1303,10 @@ class FrontendController extends Controller
         $filterData = $this->applyCatalogFiltersAndPaginate($request, $baseQuery, 12);
 
         $currentCategory = [
-            'name' => 'All Production Gear Categories',
+            'name' => 'All Products',
             'slug' => 'all',
-            'badge' => 'Official Departments',
-            'description' => 'Browse our complete catalog of cinema cameras, wireless audio, video switchers, gimbals, lenses, and broadcast accessories.',
+            'badge' => 'All Collections',
+            'description' => 'Browse our complete product collection with fast nationwide delivery across Bangladesh.',
             'subcategories' => array_map(function($c) {
                 return [
                     'name' => $c['name'],
@@ -1359,8 +1476,21 @@ class FrontendController extends Controller
             }
         }
 
+        if ($dbSubCatId && empty($currentSubcategory['child_categories'])) {
+            $dbChildren = ChildCategory::where('sub_category_id', $dbSubCatId)->orderBy('name', 'asc')->get();
+            $currentSubcategory['child_categories'] = $dbChildren->map(function ($ch) use ($currentCategory, $currentSubcategory) {
+                $chSlug = $ch->slug ?: \Illuminate\Support\Str::slug($ch->name);
+                return [
+                    'id' => $ch->id,
+                    'name' => $ch->name,
+                    'slug' => $chSlug,
+                    'url' => route('frontend.child-category', [$currentCategory['slug'], $currentSubcategory['slug'], $chSlug]),
+                ];
+            })->toArray();
+        }
+
         // Query database products
-        $baseQuery = Product::with(['brand', 'category', 'subCategory', 'warranty'])->where('is_service', 0)->where('show_on_website', 1);
+        $baseQuery = Product::with(['brand', 'category', 'subCategory', 'childCategory', 'warranty'])->where('is_service', 0)->where('show_on_website', 1);
         if ($dbSubCatId) {
             $baseQuery->where('sub_category_id', $dbSubCatId);
         } else {
@@ -1376,7 +1506,130 @@ class FrontendController extends Controller
 
         return view('frontend.subcategory', array_merge([
             'currentCategory' => $currentCategory,
-            'currentSubcategory' => $currentSubcategory
+            'currentSubcategory' => $currentSubcategory,
+            'currentChildCategory' => null,
+        ], $filterData));
+    }
+
+    /**
+     * Child Category Page (3rd-Level Category Hierarchy)
+     */
+    public function childCategory(Request $request, $category_slug, $subcategory_slug, $child_category_slug)
+    {
+        $navCategories = CategoryNavService::getMegaMenuCategories();
+
+        $foundCat = null;
+        foreach ($navCategories as $cat) {
+            if ($cat['slug'] === $category_slug || str_contains($cat['slug'], $category_slug) || str_contains($category_slug, $cat['slug'])) {
+                $foundCat = $cat;
+                break;
+            }
+        }
+
+        $currentCategory = $foundCat ? [
+            'id' => $foundCat['id'] ?? null,
+            'name' => $foundCat['name'],
+            'slug' => $foundCat['slug'],
+            'subcategories' => $foundCat['subcategories'] ?? [],
+        ] : [
+            'name' => ucwords(str_replace('-', ' ', $category_slug)),
+            'slug' => $category_slug,
+            'subcategories' => [],
+        ];
+
+        $currentSubcategory = null;
+        $dbSubCatId = null;
+        foreach ($currentCategory['subcategories'] as $sub) {
+            if ($sub['slug'] === $subcategory_slug || str_contains($sub['slug'], $subcategory_slug) || str_contains($subcategory_slug, $sub['slug'])) {
+                $currentSubcategory = $sub;
+                $dbSubCatId = $sub['id'] ?? null;
+                break;
+            }
+        }
+
+        if (!$currentSubcategory) {
+            $cleanSubName = str_replace('-', ' ', $subcategory_slug);
+            $dbSub = SubCategory::where('name', 'LIKE', "%{$cleanSubName}%")->first();
+            $dbSubCatId = $dbSub?->id;
+            $currentSubcategory = [
+                'id' => $dbSub?->id,
+                'name' => $dbSub ? $dbSub->name : ucwords(str_replace('-', ' ', $subcategory_slug)),
+                'slug' => $dbSub ? \Illuminate\Support\Str::slug($dbSub->name) : $subcategory_slug,
+                'child_categories' => [],
+            ];
+        }
+
+        if ($dbSubCatId && empty($currentSubcategory['child_categories'])) {
+            $dbChildren = ChildCategory::where('sub_category_id', $dbSubCatId)->orderBy('name', 'asc')->get();
+            $currentSubcategory['child_categories'] = $dbChildren->map(function ($ch) use ($currentCategory, $currentSubcategory) {
+                $chSlug = $ch->slug ?: \Illuminate\Support\Str::slug($ch->name);
+                return [
+                    'id' => $ch->id,
+                    'name' => $ch->name,
+                    'slug' => $chSlug,
+                    'url' => route('frontend.child-category', [$currentCategory['slug'], $currentSubcategory['slug'], $chSlug]),
+                ];
+            })->toArray();
+        }
+
+        $currentChildCategory = null;
+        $dbChildCatId = null;
+        foreach ($currentSubcategory['child_categories'] ?? [] as $child) {
+            if ($child['slug'] === $child_category_slug) {
+                $currentChildCategory = $child;
+                $dbChildCatId = $child['id'] ?? null;
+                break;
+            }
+        }
+
+        if (!$currentChildCategory) {
+            $cleanChildName = str_replace('-', ' ', $child_category_slug);
+            $dbChildQuery = ChildCategory::where('slug', $child_category_slug)
+                ->orWhere('name', 'LIKE', "%{$cleanChildName}%");
+            if ($dbSubCatId) {
+                $dbChild = (clone $dbChildQuery)->where('sub_category_id', $dbSubCatId)->first() ?? $dbChildQuery->first();
+            } else {
+                $dbChild = $dbChildQuery->first();
+            }
+
+            if ($dbChild) {
+                $dbChildCatId = $dbChild->id;
+                $currentChildCategory = [
+                    'id' => $dbChild->id,
+                    'name' => $dbChild->name,
+                    'slug' => $dbChild->slug ?: \Illuminate\Support\Str::slug($dbChild->name),
+                    'description' => 'Shop ' . $dbChild->name . ' collection with fast delivery across Bangladesh.',
+                ];
+            } else {
+                $currentChildCategory = [
+                    'name' => ucwords(str_replace('-', ' ', $child_category_slug)),
+                    'slug' => $child_category_slug,
+                    'description' => 'Shop ' . ucwords(str_replace('-', ' ', $child_category_slug)) . ' collection.',
+                ];
+            }
+        }
+
+        $baseQuery = Product::with(['brand', 'category', 'subCategory', 'childCategory', 'warranty'])
+            ->where('is_service', 0)
+            ->where('show_on_website', 1);
+
+        if ($dbChildCatId) {
+            $baseQuery->where('child_category_id', $dbChildCatId);
+        } else {
+            $cleanChildName = str_replace('-', ' ', $child_category_slug);
+            $baseQuery->where(function ($q) use ($cleanChildName) {
+                $q->whereHas('childCategory', function ($cq) use ($cleanChildName) {
+                    $cq->where('name', 'LIKE', "%{$cleanChildName}%");
+                })->orWhere('name', 'LIKE', "%{$cleanChildName}%");
+            });
+        }
+
+        $filterData = $this->applyCatalogFiltersAndPaginate($request, $baseQuery, 12);
+
+        return view('frontend.subcategory', array_merge([
+            'currentCategory' => $currentCategory,
+            'currentSubcategory' => $currentSubcategory,
+            'currentChildCategory' => $currentChildCategory,
         ], $filterData));
     }
 
@@ -1385,9 +1638,10 @@ class FrontendController extends Controller
      */
     public function privacyPolicy()
     {
+        $siteLabel = (get_setting('com_name') && stripos(get_setting('com_name'), 'camera bd') === false) ? get_setting('com_name') : 'Real Dream';
         $pageType = 'privacy';
         $pageTitle = 'Privacy Policy';
-        $metaDescription = 'Privacy Policy and Data Protection practices of ' . (get_setting('com_name') ?: 'CAMERA BD') . '.';
+        $metaDescription = 'Privacy Policy and Data Protection practices of ' . $siteLabel . '.';
         $content = get_setting('privacy_policy_content');
 
         return view('frontend.legal', compact('pageType', 'pageTitle', 'metaDescription', 'content'));
@@ -1398,9 +1652,10 @@ class FrontendController extends Controller
      */
     public function termsOfService()
     {
+        $siteLabel = (get_setting('com_name') && stripos(get_setting('com_name'), 'camera bd') === false) ? get_setting('com_name') : 'Real Dream';
         $pageType = 'terms';
-        $pageTitle = 'Terms of Service';
-        $metaDescription = 'Terms and Conditions for purchasing cameras, cine gear, and optical equipment from ' . (get_setting('com_name') ?: 'CAMERA BD') . '.';
+        $pageTitle = 'Terms & Conditions';
+        $metaDescription = 'Terms and Conditions for online shopping at ' . $siteLabel . '.';
         $content = get_setting('terms_service_content');
 
         return view('frontend.legal', compact('pageType', 'pageTitle', 'metaDescription', 'content'));
@@ -1411,9 +1666,10 @@ class FrontendController extends Controller
      */
     public function warrantyTerms()
     {
+        $siteLabel = (get_setting('com_name') && stripos(get_setting('com_name'), 'camera bd') === false) ? get_setting('com_name') : 'Real Dream';
         $pageType = 'warranty';
-        $pageTitle = 'Official Warranty Terms & Policy';
-        $metaDescription = 'Official Brand Warranty Policy, Sensor Lab Care, and Claim Guidelines of ' . (get_setting('com_name') ?: 'CAMERA BD') . '.';
+        $pageTitle = 'Return & Warranty Policy';
+        $metaDescription = 'Return, exchange, and warranty guidelines of ' . $siteLabel . '.';
         $content = get_setting('warranty_terms_content');
 
         return view('frontend.legal', compact('pageType', 'pageTitle', 'metaDescription', 'content'));
@@ -1424,9 +1680,10 @@ class FrontendController extends Controller
      */
     public function siteMap()
     {
+        $siteLabel = (get_setting('com_name') && stripos(get_setting('com_name'), 'camera bd') === false) ? get_setting('com_name') : 'Real Dream';
         $pageType = 'sitemap';
         $pageTitle = 'Site Map & Catalog Index';
-        $metaDescription = 'Explore all categories, cinema gear, brands, and store outlets of ' . (get_setting('com_name') ?: 'CAMERA BD') . '.';
+        $metaDescription = 'Explore all categories, brands, and showrooms of ' . $siteLabel . '.';
         $content = get_setting('sitemap_note_content');
 
         $categories = Category::with('subcategories')->orderBy('name', 'asc')->get();

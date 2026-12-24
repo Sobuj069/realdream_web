@@ -620,6 +620,8 @@
                                         <input type="number" value="0" class="form-control sub_qty" style="width: 80px; flex: none;" name="new_sub_qty[${index}]" data-related="${data.product.unit.related_value}"  onkeydown="return event.keyCode !== 190" min="0">`;
                                 }
 
+                                let varImg = variation.image || data.product.thumbnail_url || "{{ asset('backend/images/no_images.png') }}";
+                                let varLabel = [variation.size, variation.color].filter(Boolean).join(' - ') || 'Default';
                                 let row = `
                                         <tr>
                                             <td>${count}</td>
@@ -639,7 +641,10 @@
                                             @endif
                                             @if (env('APP_SC') == 'yes')
                                             <td>
-                                                ${variation.size}-${variation.color}
+                                                <div class="d-flex align-items-center justify-content-center" style="gap: 8px;">
+                                                    <img src="${varImg}" alt="${varLabel}" class="rounded border shadow-xs" style="width: 46px; height: 46px; object-fit: cover; background: #fff; flex-shrink: 0;">
+                                                    <span class="font-weight-bold text-left" style="font-size: 12px;">${varLabel}</span>
+                                                </div>
                                                 <input type="hidden" value="${variation.id}" name="variation[${index}]">
                                             </td>
                                             @else 

@@ -1205,6 +1205,7 @@ class InvoiceController extends Controller
             $saleType = 'Outlet';
         }
         $invoice->sale_type = $saleType;
+        $invoice->price_type = ($request->input('price_type') === 'wholesale') ? 'wholesale' : 'retail';
 
         if ($request->has('quotation_id')) {
             $invoice->quotation_id = $request->quotation_id;
