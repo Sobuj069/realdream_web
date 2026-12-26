@@ -3,22 +3,35 @@
 @section('title', ($siteName ?? 'Real Dream') . ' | Online Shopping in Bangladesh')
 @section('meta_description', ($siteName ?? 'Real Dream') . ' - Explore new arrivals, top selling products, and exclusive collections with fast nationwide delivery across Bangladesh.')
 
+@if(isset($heroMainBanners) && $heroMainBanners->isNotEmpty())
+  @push('preload')
+    @php $lcpBanner = $heroMainBanners->first(); @endphp
+    <link rel="preload" as="image" href="{{ $lcpBanner->image_url }}" imagesrcset="{{ $lcpBanner->mobile_image_url }} 720w, {{ $lcpBanner->image_url }} 1400w" imagesizes="100vw" fetchpriority="high"/>
+  @endpush
+@endif
+
 @section('content')
   <!-- ========================================== -->
   <!-- 1. FULL-BLEED HERO BANNER SLIDER           -->
   <!-- ========================================== -->
-  <section class="w-full relative overflow-hidden bg-[#f5f5f5]" id="robe-hero-slider">
+  <section class="w-full relative overflow-hidden bg-[#f5f5f5]" id="robe-hero-slider" aria-label="Featured Banners">
     @if(isset($heroMainBanners) && $heroMainBanners->isNotEmpty())
+      <h1 class="sr-only">{{ $siteName ?? 'Real Dream' }} - Online Shopping in Bangladesh</h1>
       <div class="relative w-full overflow-hidden">
         <div id="robe-hero-track" class="flex transition-transform duration-500 ease-out">
           @foreach($heroMainBanners as $bIdx => $banner)
-            <a href="{{ $banner->link ?: route('frontend.categories') }}" class="w-full shrink-0 block relative">
-              <img
-                src="{{ $banner->image_url }}"
-                alt="{{ $banner->title ?? ($siteName ?? 'Real Dream') }}"
-                class="w-full h-[220px] sm:h-[360px] md:h-[460px] lg:h-[540px] object-cover object-center block"
-                @if($bIdx === 0) fetchpriority="high" loading="eager" @else loading="lazy" @endif
-              />
+            <a href="{{ $banner->link ?: route('frontend.categories') }}" class="w-full shrink-0 block relative" aria-label="{{ $banner->title ?? ($siteName ?? 'Real Dream') }}">
+              <picture>
+                <source media="(max-width: 767px)" srcset="{{ $banner->mobile_image_url }}"/>
+                <img
+                  src="{{ $banner->image_url }}"
+                  alt="{{ $banner->title ?? ($siteName ?? 'Real Dream') }}"
+                  width="1400"
+                  height="540"
+                  class="w-full h-[220px] sm:h-[360px] md:h-[460px] lg:h-[540px] object-cover object-center block"
+                  @if($bIdx === 0) fetchpriority="high" loading="eager" decoding="sync" @else loading="lazy" decoding="async" @endif
+                />
+              </picture>
             </a>
           @endforeach
         </div>
@@ -26,16 +39,16 @@
         @if($heroMainBanners->count() > 1)
           <!-- Prev / Next Arrows -->
           <button type="button" onclick="heroSlideStep(-1)" aria-label="Previous Slide" class="robe-carousel-btn absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-10">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
           </button>
           <button type="button" onclick="heroSlideStep(1)" aria-label="Next Slide" class="robe-carousel-btn absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-10">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
           </button>
 
           <!-- Pagination Dots -->
           <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2" id="robe-hero-dots">
             @foreach($heroMainBanners as $bIdx => $banner)
-              <button type="button" onclick="heroSlideTo({{ $bIdx }})" aria-label="Go to slide {{ $bIdx + 1 }}" class="hero-dot w-2.5 h-2.5 rounded-full transition-all cursor-pointer {{ $bIdx === 0 ? 'bg-black w-6' : 'bg-white/80 border border-black/30' }}"></button>
+              <button type="button" onclick="heroSlideTo({{ $bIdx }})" aria-label="Go to slide {{ $bIdx + 1 }}" @if($bIdx === 0) aria-current="true" @endif class="hero-dot w-2.5 h-2.5 rounded-full transition-all cursor-pointer {{ $bIdx === 0 ? 'bg-black w-6' : 'bg-white/80 border border-black/30' }}"></button>
             @endforeach
           </div>
         @endif
@@ -90,6 +103,8 @@
                 <img
                   src="{{ $cItem['image'] }}"
                   alt="{{ $cItem['name'] }}"
+                  width="300"
+                  height="200"
                   loading="lazy"
                   decoding="async"
                   class="w-full h-full object-contain p-3 bg-[#f5f6f8] group-hover:scale-105 transition-transform duration-300"
@@ -155,12 +170,12 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-5">
         @if(!empty($heroSideTopBanner))
           <a href="{{ $heroSideTopBanner->link ?: route('frontend.categories') }}" class="block overflow-hidden rounded-[4px] group bg-gray-100">
-            <img src="{{ $heroSideTopBanner->image_url }}" alt="{{ $heroSideTopBanner->title ?? 'Featured Banner' }}" loading="lazy" decoding="async" class="w-full h-auto max-h-[340px] object-cover group-hover:scale-[1.02] transition-transform duration-300"/>
+            <img src="{{ $heroSideTopBanner->image_url }}" alt="{{ $heroSideTopBanner->title ?? 'Featured Banner' }}" width="760" height="340" loading="lazy" decoding="async" class="w-full h-auto max-h-[340px] object-cover group-hover:scale-[1.02] transition-transform duration-300"/>
           </a>
         @endif
         @if(!empty($heroSideBottomBanner))
           <a href="{{ $heroSideBottomBanner->link ?: route('frontend.categories') }}" class="block overflow-hidden rounded-[4px] group bg-gray-100">
-            <img src="{{ $heroSideBottomBanner->image_url }}" alt="{{ $heroSideBottomBanner->title ?? 'Featured Banner' }}" loading="lazy" decoding="async" class="w-full h-auto max-h-[340px] object-cover group-hover:scale-[1.02] transition-transform duration-300"/>
+            <img src="{{ $heroSideBottomBanner->image_url }}" alt="{{ $heroSideBottomBanner->title ?? 'Featured Banner' }}" width="760" height="340" loading="lazy" decoding="async" class="w-full h-auto max-h-[340px] object-cover group-hover:scale-[1.02] transition-transform duration-300"/>
           </a>
         @endif
       </div>
@@ -204,7 +219,7 @@
       <div class="grid grid-cols-1 {{ $middleBanners->count() > 1 ? 'md:grid-cols-2' : '' }} gap-4 lg:gap-5">
         @foreach($middleBanners->take(2) as $mb)
           <a href="{{ $mb->link ?: route('frontend.categories') }}" class="block overflow-hidden rounded-[4px] group bg-gray-100">
-            <img src="{{ $mb->image_url }}" alt="{{ $mb->title ?? 'Collection Banner' }}" loading="lazy" decoding="async" class="w-full h-auto max-h-[340px] object-cover group-hover:scale-[1.02] transition-transform duration-300"/>
+            <img src="{{ $mb->image_url }}" alt="{{ $mb->title ?? 'Collection Banner' }}" width="760" height="340" loading="lazy" decoding="async" class="w-full h-auto max-h-[340px] object-cover group-hover:scale-[1.02] transition-transform duration-300"/>
           </a>
         @endforeach
       </div>
@@ -255,7 +270,7 @@
               {{ $catSec['name'] }}
             </a>
           </h2>
-          <a href="{{ route('frontend.category', $catSec['slug']) }}" class="text-[13px] font-medium text-gray-600 hover:text-robe-orange transition-colors">
+          <a href="{{ route('frontend.category', $catSec['slug']) }}" class="text-[13px] font-medium text-gray-700 hover:text-robe-orange transition-colors">
             View All →
           </a>
         </div>

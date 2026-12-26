@@ -70,4 +70,21 @@ class Banner extends Model
 
         return asset('uploads/banners/' . $this->image);
     }
+
+    /**
+     * Get mobile-sized WebP URL if available (for faster mobile LCP)
+     */
+    public function getMobileImageUrlAttribute()
+    {
+        if (empty($this->image) || str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+            return $this->image_url;
+        }
+
+        $baseName = pathinfo($this->image, PATHINFO_FILENAME);
+        if (file_exists(public_path('uploads/banners/' . $baseName . '_mob.webp'))) {
+            return asset('uploads/banners/' . $baseName . '_mob.webp');
+        }
+
+        return $this->image_url;
+    }
 }

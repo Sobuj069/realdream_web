@@ -8,9 +8,9 @@
   --primary-text-color: #000000;
   --menu-text-color: #ffffff;
   --menu-background: #000000;
-  --accent-orange: #FF4D03;
-  --discount-badge: #FF4757;
-  --old-price-color: #FF0000;
+  --accent-orange: #C23600;
+  --discount-badge: #C81E2B;
+  --old-price-color: #B91C1C;
   --font-family: 'Inter', 'Poppins', sans-serif;
 }
 
@@ -116,7 +116,7 @@
 /* Robe Discount Pill */
 .robe-discount-pill {
   display: inline-block;
-  background-color: #FF4757;
+  background-color: #C81E2B;
   color: #ffffff;
   font-size: 11px;
   font-weight: 600;

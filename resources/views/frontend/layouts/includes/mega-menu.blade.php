@@ -90,7 +90,7 @@
         </a>
       </li>
       <li class="py-3">
-        <a href="{{ route('frontend.search', ['sort' => 'latest']) }}" class="text-[13px] font-semibold tracking-[0.03em] text-robe-orange hover:text-black uppercase transition-colors">
+        <a href="{{ route('frontend.search', ['sort' => 'latest']) }}" class="text-[13px] font-semibold tracking-[0.03em] text-[#C23600] hover:text-black uppercase transition-colors">
           OFFER
         </a>
       </li>

@@ -46,6 +46,10 @@ class ProductVariation extends Model
             if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
                 return $this->image;
             }
+            $base = pathinfo($this->image, PATHINFO_FILENAME);
+            if (file_exists(public_path('uploads/variations/' . $base . '.webp'))) {
+                return asset('uploads/variations/' . $base . '.webp');
+            }
             if (file_exists(public_path('uploads/variations/' . $this->image))) {
                 return asset('uploads/variations/' . $this->image);
             }

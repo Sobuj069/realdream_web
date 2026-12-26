@@ -15,11 +15,23 @@
   @include('frontend.layouts.includes.datalayer-head')
   @include('frontend.layouts.includes.meta-pixel')
 
+  @stack('preload')
+
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'"/>
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet"/></noscript>
 
-  <link rel="stylesheet" href="{{ asset('frontend/css/theme.min.css') }}?v={{ time() }}"/>
+  @php
+    $themeCssPath = public_path('frontend/css/theme.min.css');
+    $themeCssInline = is_file($themeCssPath) ? @file_get_contents($themeCssPath) : '';
+    $appJsVer = @filemtime(public_path('frontend/js/app-core.min.js')) ?: '1';
+  @endphp
+  @if($themeCssInline)
+    <style>{!! $themeCssInline !!}</style>
+  @else
+    <link rel="stylesheet" href="{{ asset('frontend/css/theme.min.css') }}?v={{ @filemtime($themeCssPath) ?: '1' }}"/>
+  @endif
   @stack('styles')
 </head>
 
@@ -48,6 +60,7 @@
             id="mobile-search-input"
             name="q"
             type="search"
+            aria-label="Search Product"
             value="{{ request('q') ?? '' }}"
             autocomplete="off"
             placeholder="Search Product"
@@ -101,6 +114,7 @@
               id="desktop-search-input"
               name="q"
               type="search"
+              aria-label="Search Product"
               value="{{ request('q') ?? '' }}"
               autocomplete="off"
               placeholder="Search Product"
@@ -235,10 +249,10 @@
   <!-- ========================================== -->
   <!-- MOBILE FIXED BOTTOM TAB BAR (Exact Robe)   -->
   <!-- ========================================== -->
-  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 robe-mobile-nav border-t border-gray-200 pb-safe">
+  <nav aria-label="Mobile Bottom Navigation" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 robe-mobile-nav border-t border-gray-200 pb-safe">
     <div class="grid grid-cols-5 items-center h-[60px] px-1">
       <!-- Home -->
-      <a href="{{ url('/') }}" class="flex flex-col items-center justify-center gap-0.5 {{ request()->is('/') ? 'text-black font-semibold' : 'text-[#737373]' }}">
+      <a href="{{ url('/') }}" class="flex flex-col items-center justify-center gap-0.5 {{ request()->is('/') ? 'text-black font-semibold' : 'text-[#595959]' }}">
         <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/>
         </svg>
@@ -246,7 +260,7 @@
       </a>
 
       <!-- Category -->
-      <button type="button" onclick="openMobileCategoryDrawer()" class="flex flex-col items-center justify-center gap-0.5 text-[#737373]">
+      <button type="button" onclick="openMobileCategoryDrawer()" aria-label="Open Categories" class="flex flex-col items-center justify-center gap-0.5 text-[#595959]">
         <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <rect x="3" y="3" width="7" height="7" rx="1"/>
           <rect x="14" y="3" width="7" height="7" rx="1"/>
@@ -269,7 +283,7 @@
       </div>
 
       <!-- Wishlist -->
-      <a href="{{ route('frontend.wishlist') }}" class="relative flex flex-col items-center justify-center gap-0.5 {{ request()->routeIs('frontend.wishlist') ? 'text-black font-semibold' : 'text-[#737373]' }}">
+      <a href="{{ route('frontend.wishlist') }}" class="relative flex flex-col items-center justify-center gap-0.5 {{ request()->routeIs('frontend.wishlist') ? 'text-black font-semibold' : 'text-[#595959]' }}">
         <span class="relative">
           <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
@@ -280,7 +294,7 @@
       </a>
 
       <!-- Sign In / Account -->
-      <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="flex flex-col items-center justify-center gap-0.5 text-[#737373]">
+      <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="flex flex-col items-center justify-center gap-0.5 text-[#595959]">
         <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="9"/>
           <circle cx="12" cy="9" r="3"/>
@@ -306,7 +320,7 @@
       cartUrl: @json(route('frontend.cart'))
     };
   </script>
-  <script src="{{ asset('frontend/js/app-core.js') }}?v={{ time() }}"></script>
+  <script src="{{ asset('frontend/js/app-core.min.js') }}?v={{ $appJsVer }}" defer></script>
   @stack('scripts')
 </body>
 </html>
