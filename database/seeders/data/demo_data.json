@@ -1,0 +1,1186 @@
+{
+    "banners": [
+        {
+            "title": "Exclusive Eid Collection 2026",
+            "subtitle": "Discover Premium Men & Ethnic Collection",
+            "image": "robe_banner_1.jpg",
+            "link": "\/catalog\/mens-ethnic",
+            "position": "main_hero",
+            "order": 1,
+            "status": 1
+        },
+        {
+            "title": "Exclusive Panjabi Collection",
+            "subtitle": "Handcrafted Festive Styles",
+            "image": "robe_banner_2.jpg",
+            "link": "\/catalog\/mens-ethnic",
+            "position": "main_hero",
+            "order": 2,
+            "status": 1
+        },
+        {
+            "title": "New Winter Collection 26-27",
+            "subtitle": "Own The Winter Style",
+            "image": "robe_banner_3.jpg",
+            "link": "\/catalog\/winter-collection",
+            "position": "main_hero",
+            "order": 3,
+            "status": 1
+        },
+        {
+            "title": "Premium Panjabi Collection",
+            "subtitle": "Festive Editions",
+            "image": "robe_banner_4.jpg",
+            "link": "\/catalog\/mens-ethnic",
+            "position": "side_top",
+            "order": 1,
+            "status": 1
+        },
+        {
+            "title": "Elevating Men's Fashion",
+            "subtitle": "New Festive Drop",
+            "image": "robe_banner_5.jpg",
+            "link": "\/catalog\/men",
+            "position": "side_bottom",
+            "order": 2,
+            "status": 1
+        },
+        {
+            "title": "Exclusive Cotton Panjabi",
+            "subtitle": "Shop Ethnic Wear",
+            "image": "robe_banner_6.jpg",
+            "link": "\/catalog\/mens-ethnic",
+            "position": "middle_banner",
+            "order": 1,
+            "status": 1
+        },
+        {
+            "title": "Festive Signature Collection",
+            "subtitle": "Limited Edition Styles",
+            "image": "robe_banner_7.jpg",
+            "link": "\/catalog\/mens-ethnic",
+            "position": "middle_banner",
+            "order": 2,
+            "status": 1
+        }
+    ],
+    "categories": [
+        {
+            "name": "Men",
+            "image": "robe_cat_men.jpg",
+            "is_top": 1,
+            "top_order": 1
+        },
+        {
+            "name": "Men's Ethnic",
+            "image": "robe_cat_mens-ethnic.jpg",
+            "is_top": 1,
+            "top_order": 2
+        },
+        {
+            "name": "Women",
+            "image": "robe_cat_women.webp",
+            "is_top": 1,
+            "top_order": 3
+        },
+        {
+            "name": "Kid's Item",
+            "image": "robe_cat_kids-item.jpg",
+            "is_top": 1,
+            "top_order": 4
+        },
+        {
+            "name": "Winter Collection",
+            "image": "robe_cat_winter-collection.jpg",
+            "is_top": 1,
+            "top_order": 5
+        },
+        {
+            "name": "Denim Pant",
+            "image": "robe_cat_denim-pant.jpg",
+            "is_top": 1,
+            "top_order": 6
+        },
+        {
+            "name": "Footwear",
+            "image": "robe_cat_footwear.jpg",
+            "is_top": 1,
+            "top_order": 7
+        },
+        {
+            "name": "Arabic Calligraphy",
+            "image": "robe_cat_arabic-calligraphy.png",
+            "is_top": 1,
+            "top_order": 8
+        }
+    ],
+    "sub_categories": [
+        {
+            "category": "Men",
+            "name": "T-Shirt"
+        },
+        {
+            "category": "Men",
+            "name": "Shirt"
+        },
+        {
+            "category": "Men",
+            "name": "Polo Shirt"
+        },
+        {
+            "category": "Men",
+            "name": "Katuya"
+        },
+        {
+            "category": "Men's Ethnic",
+            "name": "Panjabi"
+        },
+        {
+            "category": "Men's Ethnic",
+            "name": "Kabli Set"
+        },
+        {
+            "category": "Men's Ethnic",
+            "name": "Koti"
+        },
+        {
+            "category": "Men's Ethnic",
+            "name": "Jubba"
+        },
+        {
+            "category": "Women",
+            "name": "Kaftan"
+        },
+        {
+            "category": "Women",
+            "name": "Co-Ords"
+        },
+        {
+            "category": "Women",
+            "name": "Kameez"
+        },
+        {
+            "category": "Women",
+            "name": "Three Piece"
+        },
+        {
+            "category": "Kid's Item",
+            "name": "Kids Panjabi"
+        },
+        {
+            "category": "Kid's Item",
+            "name": "Kids Hoodie"
+        },
+        {
+            "category": "Kid's Item",
+            "name": "Kids Polo Shirt"
+        },
+        {
+            "category": "Kid's Item",
+            "name": "Kids Exclusive Koti"
+        },
+        {
+            "category": "Winter Collection",
+            "name": "China Jacket"
+        },
+        {
+            "category": "Winter Collection",
+            "name": "Sweatshirt"
+        },
+        {
+            "category": "Winter Collection",
+            "name": "China Fabric Hoodie"
+        },
+        {
+            "category": "Winter Collection",
+            "name": "Cotton Hoodie"
+        },
+        {
+            "category": "Winter Collection",
+            "name": "Rib Collection"
+        },
+        {
+            "category": "Denim Pant",
+            "name": "Jeans Pant"
+        },
+        {
+            "category": "Denim Pant",
+            "name": "Export Jeans"
+        },
+        {
+            "category": "Denim Pant",
+            "name": "Slim Fit Denim"
+        },
+        {
+            "category": "Footwear",
+            "name": "Sneaker"
+        },
+        {
+            "category": "Footwear",
+            "name": "Casual Shoes"
+        },
+        {
+            "category": "Arabic Calligraphy",
+            "name": "Islamic Calligraphy"
+        },
+        {
+            "category": "Arabic Calligraphy",
+            "name": "Wall Frames"
+        }
+    ],
+    "child_categories": [
+        {
+            "category": "Men",
+            "sub_category": "T-Shirt",
+            "name": "Half Sleeve T-Shirt",
+            "slug": "half-sleeve-t-shirt"
+        },
+        {
+            "category": "Men",
+            "sub_category": "T-Shirt",
+            "name": "Drop Shoulder T-Shirt",
+            "slug": "drop-shoulder-t-shirt"
+        },
+        {
+            "category": "Men",
+            "sub_category": "Shirt",
+            "name": "Formal Shirt",
+            "slug": "formal-shirt"
+        },
+        {
+            "category": "Men",
+            "sub_category": "Shirt",
+            "name": "Casual Shirt",
+            "slug": "casual-shirt"
+        },
+        {
+            "category": "Men",
+            "sub_category": "Polo Shirt",
+            "name": "China Polo Shirt",
+            "slug": "china-polo-shirt"
+        },
+        {
+            "category": "Men",
+            "sub_category": "Polo Shirt",
+            "name": "Cotton Polo",
+            "slug": "cotton-polo"
+        },
+        {
+            "category": "Men's Ethnic",
+            "sub_category": "Panjabi",
+            "name": "Premium Indian Panjabi",
+            "slug": "premium-indian-panjabi"
+        },
+        {
+            "category": "Men's Ethnic",
+            "sub_category": "Panjabi",
+            "name": "Exclusive Cotton Panjabi",
+            "slug": "exclusive-cotton-panjabi"
+        },
+        {
+            "category": "Men's Ethnic",
+            "sub_category": "Koti",
+            "name": "Stylish Men's Koti",
+            "slug": "stylish-mens-koti"
+        },
+        {
+            "category": "Men's Ethnic",
+            "sub_category": "Koti",
+            "name": "Exclusive Koti",
+            "slug": "exclusive-koti"
+        },
+        {
+            "category": "Men's Ethnic",
+            "sub_category": "Jubba",
+            "name": "Export Cotton Jubba",
+            "slug": "export-cotton-jubba"
+        },
+        {
+            "category": "Women",
+            "sub_category": "Kaftan",
+            "name": "Embroidery Kaftan Set",
+            "slug": "embroidery-kaftan-set"
+        },
+        {
+            "category": "Women",
+            "sub_category": "Co-Ords",
+            "name": "Karchupi Co-Ords",
+            "slug": "karchupi-co-ords"
+        },
+        {
+            "category": "Women",
+            "sub_category": "Co-Ords",
+            "name": "Kurti 2-Piece Set",
+            "slug": "kurti-2-piece-set"
+        },
+        {
+            "category": "Women",
+            "sub_category": "Kameez",
+            "name": "Printed Top Bottom Set",
+            "slug": "printed-top-bottom-set"
+        },
+        {
+            "category": "Women",
+            "sub_category": "Three Piece",
+            "name": "Cotton Embroidery 3 Piece",
+            "slug": "cotton-embroidery-3-piece"
+        },
+        {
+            "category": "Kid's Item",
+            "sub_category": "Kids Panjabi",
+            "name": "Indian Kids Panjabi",
+            "slug": "indian-kids-panjabi"
+        },
+        {
+            "category": "Winter Collection",
+            "sub_category": "China Jacket",
+            "name": "Classic Winter Jacket",
+            "slug": "classic-winter-jacket"
+        },
+        {
+            "category": "Winter Collection",
+            "sub_category": "China Jacket",
+            "name": "Premium Urban Jacket",
+            "slug": "premium-urban-jacket"
+        },
+        {
+            "category": "Winter Collection",
+            "sub_category": "China Fabric Hoodie",
+            "name": "China Fabric Hoodie",
+            "slug": "china-fabric-hoodie"
+        },
+        {
+            "category": "Winter Collection",
+            "sub_category": "Rib Collection",
+            "name": "Full Zipper Rib Jacket",
+            "slug": "full-zipper-rib-jacket"
+        },
+        {
+            "category": "Denim Pant",
+            "sub_category": "Jeans Pant",
+            "name": "Rookies Denim Jeans",
+            "slug": "rookies-denim-jeans"
+        },
+        {
+            "category": "Denim Pant",
+            "sub_category": "Jeans Pant",
+            "name": "Slim Fit Jeans",
+            "slug": "slim-fit-jeans"
+        },
+        {
+            "category": "Footwear",
+            "sub_category": "Sneaker",
+            "name": "Jordan Series",
+            "slug": "jordan-series"
+        },
+        {
+            "category": "Arabic Calligraphy",
+            "sub_category": "Islamic Calligraphy",
+            "name": "Luxury Wall Art",
+            "slug": "luxury-wall-art"
+        }
+    ],
+    "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "40",
+        "42",
+        "44"
+    ],
+    "colors": [
+        "White",
+        "Black",
+        "Navy",
+        "Olive",
+        "Maroon"
+    ],
+    "products": [
+        {
+            "name": "Step Cotton Karchupi Long Co-Ords",
+            "slug": "step-cotton-karchupi-long-co-ords-4501",
+            "barcode": "RD-4501",
+            "category": "Women",
+            "sub_category": "Co-Ords",
+            "child_category_slug": "karchupi-co-ords",
+            "thumbnail": "robe_prod_1.webp",
+            "images": "[\"robe_prod_1.webp\"]",
+            "description": "<p><strong>Step Cotton Karchupi Long Co-Ords<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Women \/ Co-Ords<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 1853,
+            "dis_selling_price": 4550,
+            "discount": 37,
+            "selling_price": 2850,
+            "wholesale_price": 2280,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Look Elegant Stylish Koti For Men",
+            "slug": "look-elegant-stylish-koti-for-men-4502",
+            "barcode": "RD-4502",
+            "category": "Men's Ethnic",
+            "sub_category": "Koti",
+            "child_category_slug": "stylish-mens-koti",
+            "thumbnail": "robe_prod_2.webp",
+            "images": "[\"robe_prod_2.webp\"]",
+            "description": "<p><strong>Look Elegant Stylish Koti For Men<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Men&#039;s Ethnic \/ Koti<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 2399,
+            "dis_selling_price": 0,
+            "discount": 0,
+            "selling_price": 3690,
+            "wholesale_price": 2952,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 0,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Men's Exclusive Koti - Classic Edition",
+            "slug": "mens-exclusive-koti-classic-edition-4503",
+            "barcode": "RD-4503",
+            "category": "Men's Ethnic",
+            "sub_category": "Koti",
+            "child_category_slug": "exclusive-koti",
+            "thumbnail": "robe_prod_3.webp",
+            "images": "[\"robe_prod_3.webp\"]",
+            "description": "<p><strong>Men&#039;s Exclusive Koti - Classic Edition<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Men&#039;s Ethnic \/ Koti<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 1684,
+            "dis_selling_price": 3200,
+            "discount": 19,
+            "selling_price": 2590,
+            "wholesale_price": 2072,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Arabic Calligraphy Luxury Wall Art",
+            "slug": "arabic-calligraphy-luxury-wall-art-4504",
+            "barcode": "RD-4504",
+            "category": "Arabic Calligraphy",
+            "sub_category": "Islamic Calligraphy",
+            "child_category_slug": "luxury-wall-art",
+            "thumbnail": "robe_prod_4.webp",
+            "images": "[\"robe_prod_4.webp\"]",
+            "description": "<p><strong>Arabic Calligraphy Luxury Wall Art<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Arabic Calligraphy \/ Islamic Calligraphy<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 2919,
+            "dis_selling_price": 4900,
+            "discount": 8,
+            "selling_price": 4490,
+            "wholesale_price": 3592,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 0,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Long Kurti with Pajama - 2 Piece Set",
+            "slug": "long-kurti-with-pajama-2-piece-set-4505",
+            "barcode": "RD-4505",
+            "category": "Women",
+            "sub_category": "Co-Ords",
+            "child_category_slug": "kurti-2-piece-set",
+            "thumbnail": "robe_prod_5.webp",
+            "images": "[\"robe_prod_5.webp\"]",
+            "description": "<p><strong>Long Kurti with Pajama - 2 Piece Set<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Women \/ Co-Ords<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 553,
+            "dis_selling_price": 2150,
+            "discount": 60,
+            "selling_price": 850,
+            "wholesale_price": 680,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Embroidery Kaftan 2 Piece Set",
+            "slug": "embroidery-kaftan-2-piece-set-4506",
+            "barcode": "RD-4506",
+            "category": "Women",
+            "sub_category": "Kaftan",
+            "child_category_slug": "embroidery-kaftan-set",
+            "thumbnail": "robe_prod_6.webp",
+            "images": "[\"robe_prod_6.webp\"]",
+            "description": "<p><strong>Embroidery Kaftan 2 Piece Set<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Women \/ Kaftan<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 1430,
+            "dis_selling_price": 2950,
+            "discount": 25,
+            "selling_price": 2200,
+            "wholesale_price": 1760,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 0,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Exclusive Premium Indian Panjabi - White",
+            "slug": "exclusive-premium-indian-panjabi-white-4507",
+            "barcode": "RD-4507",
+            "category": "Men's Ethnic",
+            "sub_category": "Panjabi",
+            "child_category_slug": "premium-indian-panjabi",
+            "thumbnail": "robe_prod_7.webp",
+            "images": "[\"robe_prod_7.webp\"]",
+            "description": "<p><strong>Exclusive Premium Indian Panjabi - White<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Men&#039;s Ethnic \/ Panjabi<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 2028,
+            "dis_selling_price": 3900,
+            "discount": 20,
+            "selling_price": 3120,
+            "wholesale_price": 2496,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Men's Export Cotton Jubba",
+            "slug": "mens-export-cotton-jubba-4508",
+            "barcode": "RD-4508",
+            "category": "Men's Ethnic",
+            "sub_category": "Jubba",
+            "child_category_slug": "export-cotton-jubba",
+            "thumbnail": "robe_prod_8.jpg",
+            "images": "[\"robe_prod_8.jpg\"]",
+            "description": "<p><strong>Men&#039;s Export Cotton Jubba<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Men&#039;s Ethnic \/ Jubba<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 1360,
+            "dis_selling_price": 2990,
+            "discount": 30,
+            "selling_price": 2093,
+            "wholesale_price": 1674,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 0,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "China Winter Jacket - Classic Black",
+            "slug": "china-winter-jacket-classic-black-4509",
+            "barcode": "RD-4509",
+            "category": "Winter Collection",
+            "sub_category": "China Jacket",
+            "child_category_slug": "classic-winter-jacket",
+            "thumbnail": "robe_prod_9.jpg",
+            "images": "[\"robe_prod_9.jpg\"]",
+            "description": "<p><strong>China Winter Jacket - Classic Black<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Winter Collection \/ China Jacket<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 553,
+            "dis_selling_price": 1790,
+            "discount": 53,
+            "selling_price": 850,
+            "wholesale_price": 680,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 0,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "China Winter Jacket - Olive Edition",
+            "slug": "china-winter-jacket-olive-edition-4510",
+            "barcode": "RD-4510",
+            "category": "Winter Collection",
+            "sub_category": "China Jacket",
+            "child_category_slug": "classic-winter-jacket",
+            "thumbnail": "robe_prod_10.webp",
+            "images": "[\"robe_prod_10.webp\"]",
+            "description": "<p><strong>China Winter Jacket - Olive Edition<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Winter Collection \/ China Jacket<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 748,
+            "dis_selling_price": 1790,
+            "discount": 36,
+            "selling_price": 1150,
+            "wholesale_price": 920,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 0,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Men's Rib Jacket (Full Zipper) - Dark",
+            "slug": "mens-rib-jacket-full-zipper-dark-4511",
+            "barcode": "RD-4511",
+            "category": "Winter Collection",
+            "sub_category": "Rib Collection",
+            "child_category_slug": "full-zipper-rib-jacket",
+            "thumbnail": "robe_prod_11.jpg",
+            "images": "[\"robe_prod_11.jpg\"]",
+            "description": "<p><strong>Men&#039;s Rib Jacket (Full Zipper) - Dark<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Winter Collection \/ Rib Collection<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 384,
+            "dis_selling_price": 890,
+            "discount": 34,
+            "selling_price": 590,
+            "wholesale_price": 472,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 0,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Men's Rib Jacket (Full Zipper) - Slate",
+            "slug": "mens-rib-jacket-full-zipper-slate-4512",
+            "barcode": "RD-4512",
+            "category": "Winter Collection",
+            "sub_category": "Rib Collection",
+            "child_category_slug": "full-zipper-rib-jacket",
+            "thumbnail": "robe_prod_12.jpg",
+            "images": "[\"robe_prod_12.jpg\"]",
+            "description": "<p><strong>Men&#039;s Rib Jacket (Full Zipper) - Slate<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Winter Collection \/ Rib Collection<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 384,
+            "dis_selling_price": 890,
+            "discount": 34,
+            "selling_price": 590,
+            "wholesale_price": 472,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 0,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Men's Rib Jacket (Full Zipper) - Charcoal",
+            "slug": "mens-rib-jacket-full-zipper-charcoal-4513",
+            "barcode": "RD-4513",
+            "category": "Winter Collection",
+            "sub_category": "Rib Collection",
+            "child_category_slug": "full-zipper-rib-jacket",
+            "thumbnail": "robe_prod_13.jpg",
+            "images": "[\"robe_prod_13.jpg\"]",
+            "description": "<p><strong>Men&#039;s Rib Jacket (Full Zipper) - Charcoal<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Winter Collection \/ Rib Collection<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 384,
+            "dis_selling_price": 890,
+            "discount": 34,
+            "selling_price": 590,
+            "wholesale_price": 472,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 0,
+            "is_popular": 0,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Men's Premium Winter Jacket - Urban",
+            "slug": "mens-premium-winter-jacket-urban-4514",
+            "barcode": "RD-4514",
+            "category": "Winter Collection",
+            "sub_category": "China Jacket",
+            "child_category_slug": "premium-urban-jacket",
+            "thumbnail": "robe_prod_14.jpg",
+            "images": "[\"robe_prod_14.jpg\"]",
+            "description": "<p><strong>Men&#039;s Premium Winter Jacket - Urban<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Winter Collection \/ China Jacket<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 839,
+            "dis_selling_price": 1790,
+            "discount": 28,
+            "selling_price": 1290,
+            "wholesale_price": 1032,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 0,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Men's Premium Winter Jacket - Signature",
+            "slug": "mens-premium-winter-jacket-signature-4515",
+            "barcode": "RD-4515",
+            "category": "Winter Collection",
+            "sub_category": "China Jacket",
+            "child_category_slug": "premium-urban-jacket",
+            "thumbnail": "robe_prod_15.jpg",
+            "images": "[\"robe_prod_15.jpg\"]",
+            "description": "<p><strong>Men&#039;s Premium Winter Jacket - Signature<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Winter Collection \/ China Jacket<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 839,
+            "dis_selling_price": 1790,
+            "discount": 28,
+            "selling_price": 1290,
+            "wholesale_price": 1032,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 0,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Half Sleeve Cotton T-Shirt",
+            "slug": "half-sleeve-cotton-t-shirt-4516",
+            "barcode": "RD-4516",
+            "category": "Men",
+            "sub_category": "T-Shirt",
+            "child_category_slug": "half-sleeve-t-shirt",
+            "thumbnail": "robe_prod_16.jpg",
+            "images": "[\"robe_prod_16.jpg\"]",
+            "description": "<p><strong>Half Sleeve Cotton T-Shirt<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Men \/ T-Shirt<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 146,
+            "dis_selling_price": 450,
+            "discount": 50,
+            "selling_price": 225,
+            "wholesale_price": 180,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 0,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Quick Dry Breathable China Polo Shirt",
+            "slug": "quick-dry-breathable-china-polo-shirt-4517",
+            "barcode": "RD-4517",
+            "category": "Men",
+            "sub_category": "Polo Shirt",
+            "child_category_slug": "china-polo-shirt",
+            "thumbnail": "robe_prod_17.webp",
+            "images": "[\"robe_prod_17.webp\"]",
+            "description": "<p><strong>Quick Dry Breathable China Polo Shirt<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Men \/ Polo Shirt<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 1203,
+            "dis_selling_price": 2200,
+            "discount": 16,
+            "selling_price": 1850,
+            "wholesale_price": 1480,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Men's Cotton Exclusive Formal Shirt",
+            "slug": "mens-cotton-exclusive-formal-shirt-4518",
+            "barcode": "RD-4518",
+            "category": "Men",
+            "sub_category": "Shirt",
+            "child_category_slug": "formal-shirt",
+            "thumbnail": "robe_prod_18.jpg",
+            "images": "[\"robe_prod_18.jpg\"]",
+            "description": "<p><strong>Men&#039;s Cotton Exclusive Formal Shirt<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Men \/ Shirt<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 1134,
+            "dis_selling_price": 3490,
+            "discount": 50,
+            "selling_price": 1745,
+            "wholesale_price": 1396,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 0,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Rookies New Denim Jeans Pant",
+            "slug": "rookies-new-denim-jeans-pant-4519",
+            "barcode": "RD-4519",
+            "category": "Denim Pant",
+            "sub_category": "Jeans Pant",
+            "child_category_slug": "rookies-denim-jeans",
+            "thumbnail": "robe_prod_19.jpg",
+            "images": "[\"robe_prod_19.jpg\"]",
+            "description": "<p><strong>Rookies New Denim Jeans Pant<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Denim Pant \/ Jeans Pant<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 647,
+            "dis_selling_price": 1990,
+            "discount": 50,
+            "selling_price": 995,
+            "wholesale_price": 796,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Men's Winter China Fabric Hoodie",
+            "slug": "mens-winter-china-fabric-hoodie-4520",
+            "barcode": "RD-4520",
+            "category": "Winter Collection",
+            "sub_category": "China Fabric Hoodie",
+            "child_category_slug": "china-fabric-hoodie",
+            "thumbnail": "robe_prod_20.jpg",
+            "images": "[\"robe_prod_20.jpg\"]",
+            "description": "<p><strong>Men&#039;s Winter China Fabric Hoodie<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Winter Collection \/ China Fabric Hoodie<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 319,
+            "dis_selling_price": 1290,
+            "discount": 62,
+            "selling_price": 490,
+            "wholesale_price": 392,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 0,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Cotton Print & Embroidery 3 Piece",
+            "slug": "cotton-print-embroidery-3-piece-4521",
+            "barcode": "RD-4521",
+            "category": "Women",
+            "sub_category": "Three Piece",
+            "child_category_slug": "cotton-embroidery-3-piece",
+            "thumbnail": "robe_prod_21.webp",
+            "images": "[\"robe_prod_21.webp\"]",
+            "description": "<p><strong>Cotton Print &amp; Embroidery 3 Piece<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Women \/ Three Piece<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 1788,
+            "dis_selling_price": 4200,
+            "discount": 35,
+            "selling_price": 2750,
+            "wholesale_price": 2200,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 0,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "All Over Printed Top Bottom Set - Black",
+            "slug": "all-over-printed-top-bottom-set-black-4522",
+            "barcode": "RD-4522",
+            "category": "Women",
+            "sub_category": "Kameez",
+            "child_category_slug": "printed-top-bottom-set",
+            "thumbnail": "robe_prod_22.webp",
+            "images": "[\"robe_prod_22.webp\"]",
+            "description": "<p><strong>All Over Printed Top Bottom Set - Black<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Women \/ Kameez<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 1073,
+            "dis_selling_price": 1950,
+            "discount": 15,
+            "selling_price": 1650,
+            "wholesale_price": 1320,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 0,
+            "is_popular": 0,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Indian Exclusive Kids Panjabi",
+            "slug": "indian-exclusive-kids-panjabi-4523",
+            "barcode": "RD-4523",
+            "category": "Kid's Item",
+            "sub_category": "Kids Panjabi",
+            "child_category_slug": "indian-kids-panjabi",
+            "thumbnail": "robe_prod_23.jpg",
+            "images": "[\"robe_prod_23.jpg\"]",
+            "description": "<p><strong>Indian Exclusive Kids Panjabi<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Kid&#039;s Item \/ Kids Panjabi<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 452,
+            "dis_selling_price": 1390,
+            "discount": 50,
+            "selling_price": 695,
+            "wholesale_price": 556,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 0,
+            "is_free_delivery": 0
+        },
+        {
+            "name": "Jordan 4 Silver & Steel Premium Sneaker",
+            "slug": "jordan-4-silver-steel-premium-sneaker-4524",
+            "barcode": "RD-4524",
+            "category": "Footwear",
+            "sub_category": "Sneaker",
+            "child_category_slug": "jordan-series",
+            "thumbnail": "robe_prod_24.jpg",
+            "images": "[\"robe_prod_24.jpg\"]",
+            "description": "<p><strong>Jordan 4 Silver &amp; Steel Premium Sneaker<\/strong> — crafted with premium fabric and modern tailored finishing for everyday elegance and comfort.<\/p><ul><li>Category: Footwear \/ Sneaker<\/li><li>100% Quality Checked Authentic Product<\/li><li>Fast 1-3 Days Cash-on-Delivery Across Bangladesh<\/li><li>48-Hour Easy Exchange & Return Policy<\/li><\/ul>",
+            "purchase_price": 2080,
+            "dis_selling_price": 3800,
+            "discount": 16,
+            "selling_price": 3200,
+            "wholesale_price": 2560,
+            "main_qty": 25,
+            "status": 1,
+            "show_on_website": 1,
+            "is_flash_deal": 1,
+            "is_popular": 1,
+            "is_free_delivery": 0
+        }
+    ],
+    "variations": [
+        {
+            "barcode": "RD-4507",
+            "size": "40",
+            "color": "White",
+            "image": "demo_var_panjabi_1.webp"
+        },
+        {
+            "barcode": "RD-4507",
+            "size": "42",
+            "color": "White",
+            "image": "demo_var_panjabi_2.webp"
+        },
+        {
+            "barcode": "RD-4507",
+            "size": "44",
+            "color": "Black",
+            "image": "demo_var_panjabi_3.webp"
+        },
+        {
+            "barcode": "RD-4507",
+            "size": "42",
+            "color": "Navy",
+            "image": "demo_var_panjabi_4.webp"
+        },
+        {
+            "barcode": "RD-4509",
+            "size": "M",
+            "color": "Black",
+            "image": "demo_var_jacket_1.jpg"
+        },
+        {
+            "barcode": "RD-4509",
+            "size": "L",
+            "color": "Black",
+            "image": "demo_var_jacket_2.jpg"
+        },
+        {
+            "barcode": "RD-4509",
+            "size": "L",
+            "color": "Olive",
+            "image": "demo_var_jacket_3.webp"
+        },
+        {
+            "barcode": "RD-4509",
+            "size": "XL",
+            "color": "Navy",
+            "image": "demo_var_jacket_4.jpg"
+        }
+    ],
+    "homepage_section_products": [
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4501",
+            "order": 1
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4501",
+            "order": 1
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4502",
+            "order": 2
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4503",
+            "order": 3
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4503",
+            "order": 3
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4504",
+            "order": 4
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4505",
+            "order": 5
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4505",
+            "order": 5
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4506",
+            "order": 6
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4507",
+            "order": 7
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4507",
+            "order": 7
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4508",
+            "order": 8
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4509",
+            "order": 9
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4510",
+            "order": 10
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4511",
+            "order": 11
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4512",
+            "order": 12
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4514",
+            "order": 14
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4515",
+            "order": 15
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4516",
+            "order": 16
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4517",
+            "order": 17
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4517",
+            "order": 17
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4518",
+            "order": 18
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4519",
+            "order": 19
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4519",
+            "order": 19
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4520",
+            "order": 20
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4521",
+            "order": 21
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4523",
+            "order": 23
+        },
+        {
+            "section_key": "flash_deal",
+            "barcode": "RD-4524",
+            "order": 24
+        },
+        {
+            "section_key": "popular",
+            "barcode": "RD-4524",
+            "order": 24
+        }
+    ],
+    "coupons": [
+        {
+            "code": "DEMO10",
+            "type": "percent",
+            "value": 10,
+            "min_order_amount": 500,
+            "max_discount_amount": 500,
+            "usage_limit": 100,
+            "expires_at": "2027-12-31 23:59:59",
+            "status": true
+        },
+        {
+            "code": "WELCOME200",
+            "type": "fixed",
+            "value": 200,
+            "min_order_amount": 1500,
+            "max_discount_amount": null,
+            "usage_limit": 50,
+            "expires_at": "2027-12-31 23:59:59",
+            "status": true
+        }
+    ],
+    "reviews": [
+        {
+            "barcode": "RD-4507",
+            "customer_name": "Mahmudul Hasan",
+            "customer_phone": "01799000901",
+            "rating": 5,
+            "comment": "[DEMO] Premium cotton fabric and super clean stitching. Delivered on time!",
+            "is_verified": true,
+            "status": 1
+        },
+        {
+            "barcode": "RD-4507",
+            "customer_name": "Farhana Akter",
+            "customer_phone": "01799000902",
+            "rating": 4,
+            "comment": "[DEMO] Color matches the photo well. Very comfortable fit.",
+            "is_verified": true,
+            "status": 1
+        },
+        {
+            "barcode": "RD-4509",
+            "customer_name": "Imran Hossain",
+            "customer_phone": "01799000903",
+            "rating": 5,
+            "comment": "[DEMO] Very warm jacket with nice finishing. Worth the price.",
+            "is_verified": true,
+            "status": 1
+        },
+        {
+            "barcode": "RD-4501",
+            "customer_name": "Sadia Rahman",
+            "customer_phone": "01799000904",
+            "rating": 5,
+            "comment": "[DEMO] Loved the Karchupi work and soft cotton material.",
+            "is_verified": true,
+            "status": 1
+        }
+    ]
+}

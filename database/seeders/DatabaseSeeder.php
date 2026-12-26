@@ -21,5 +21,6 @@ class DatabaseSeeder extends Seeder
         $this->call(ProductsTableSeeder::class);
         $this->call(BankAccountsTableSeeder::class);
         $this->call(BusinessSettingsTableSeeder::class);
+        $this->call(DemoDataSeeder::class);
     }
 }
