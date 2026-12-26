@@ -73,7 +73,10 @@ class DemoDataSeeder extends Seeder
         $primaryBranch = $branches->firstWhere('id', '!=', 1) ?? $branches->first();
 
         $unit = Unit::firstOrCreate(['name' => 'pcs']);
-        $brand = Brand::firstOrCreate(['name' => self::DEMO_BRAND_NAME]);
+        $brand = Brand::firstOrCreate(
+            ['slug' => Str::slug(self::DEMO_BRAND_NAME)],
+            ['name' => self::DEMO_BRAND_NAME]
+        );
         $bankAccount = BankAccount::where('status', 1)->first() ?? BankAccount::first();
 
         DB::transaction(function () use ($data, $adminUserId, $branches, $primaryBranch, $unit, $brand, $bankAccount) {
