@@ -10,6 +10,7 @@ class Employee extends Model
     use HasFactory;
 
     protected $fillable = [
+        'branch_id',
         'name',
         'father_name',
         'mother_name',
@@ -26,12 +27,36 @@ class Employee extends Model
         'salary',
         'payment_date',
         'advance_payment',
+        'advance_balance',
         'commission',
         'salary_pay',
         'gender',
         'status',
         'created_by'
     ];
+
+    public function salaryHistories()
+    {
+        return $this->hasMany(EmployeeSalaryHistory::class)->latest('id');
+    }
+
+    public function ledgers()
+    {
+        return $this->hasMany(EmployeeLedger::class)->orderBy('entry_date', 'asc')->orderBy('id', 'asc');
+    }
+
+    public function salarySheets()
+    {
+        return $this->hasMany(SalarySheet::class)->latest('id');
+    }
+
+    public function getCurrentAdvanceBalanceAttribute(): float
+    {
+        if (array_key_exists('advance_balance', $this->attributes)) {
+            return round(max(0, (float) $this->attributes['advance_balance']), 2);
+        }
+        return round(max(0, (float) ($this->attributes['advance_payment'] ?? 0)), 2);
+    }
 
     public function department()
     {

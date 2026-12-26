@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use App\Models\BankTransaction;
 use App\Models\EmployeePayments;
+use App\Models\EmployeeLedger;
+use App\Models\EmployeeSalaryHistory;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 
@@ -88,9 +90,22 @@ class EmployeeController extends Controller
         $employee->designation_id = $request->designation_id;
         $employee->gender = $request->gender;
         $employee->salary = $request->salary;
+        $employee->advance_balance = 0;
         $employee->commission = $request->commission;
         $employee->created_by = auth()->user()->id;
         $employee->save();
+
+        if ((float) ($request->salary ?? 0) > 0) {
+            EmployeeSalaryHistory::create([
+                'employee_id' => $employee->id,
+                'branch_id' => $employee->branch_id,
+                'old_salary' => 0,
+                'new_salary' => (float) $request->salary,
+                'effective_date' => $request->joining_date ?: date('Y-m-d'),
+                'reason' => 'Initial salary on onboarding',
+                'changed_by' => auth()->id(),
+            ]);
+        }
 
         session()->flash('success', __('Employee Create successfully'));
         return back();
@@ -113,173 +128,155 @@ class EmployeeController extends Controller
 
     public function PaymentStore(Request $request, $id)
     {
-        // dd($request->all());
-        $employee = Employee::find($id);
-        $staff_payment = EmployeePayments::where('employee_id', $employee->id)->where('month', Carbon::now()->startOfMonth())->first();
+        $request->validate([
+            'payment_amount' => 'required|numeric|min:1',
+            'payment_date' => 'required|date',
+            'payment_type' => 'required|in:Salary,Advance,Bonus',
+            'payment_method' => 'required|exists:bank_accounts,id',
+        ]);
 
-        if ($request->payment_type == 'Advance') {
-            $payment_date = $request->payment_date;
-            $today_date = Carbon::now()->format('Y-m-d');
+        DB::transaction(function () use ($request, $id) {
+            $employee = Employee::lockForUpdate()->findOrFail($id);
+            $amount = round((float) $request->payment_amount, 2);
+            $paymentDate = $request->payment_date;
+            $dt = Carbon::parse($paymentDate);
+            $type = $request->payment_type;
+            $note = trim((string) ($request->note ?? "{$type} payment"));
 
-            $oldMonth = Carbon::parse($employee->payment_date)->format('Y-m');
-            $newMonth = Carbon::parse($payment_date)->format('Y-m');
+            $tx = Transaction::create([
+                'transaction_type' => "Employee {$type} Payment",
+                'bank_id' => $request->payment_method,
+                'date' => $paymentDate,
+                'branch_id' => $employee->branch_id,
+                'employee_id' => $employee->id,
+                'debit' => $amount,
+                'credit' => null,
+                'created_by' => auth()->id(),
+            ]);
 
-            if ($oldMonth != $newMonth) {
-                // New month: reset and create new salary record
-                $employee->update([
-                    'payment_date' => $payment_date,
-                    'advance_payment' => $request->payment_amount,
-                    'salary_pay' => $request->payment_amount,
-                ]);
+            $btx = BankTransaction::create([
+                'trans_type' => 'withdraw',
+                'pay_type' => 'emp_pay',
+                'date' => $paymentDate,
+                'branch_id' => $employee->branch_id,
+                'bank_id' => $request->payment_method,
+                'employee_id' => $employee->id,
+                'amount' => $amount,
+                'created_by' => auth()->id(),
+            ]);
 
-                EmployeePayments::create([
+            if ($type === 'Advance') {
+                $employee->advance_balance = round(max(0, (float) $employee->advance_balance) + $amount, 2);
+                $employee->advance_payment = $employee->advance_balance;
+                EmployeeLedger::create([
                     'employee_id' => $employee->id,
-                    'date' => date('Y-m-d'),
                     'branch_id' => $employee->branch_id,
-                    'month' => Carbon::parse($payment_date)->startOfMonth(),
-                    'payment_type' => $request->payment_type,
-                    'payment' => $request->payment_amount,
+                    'reference_type' => 'advance',
+                    'entry_type' => 'debit',
+                    'amount' => $amount,
+                    'credit' => 0,
+                    'debit' => $amount,
+                    'advance_effect' => $amount,
                     'bank_id' => $request->payment_method,
-                    'payment_date' => $request->payment_date,
-                    'created_by' => auth()->user()->id,
-                    'note' => $request->note,
+                    'transaction_id' => $tx->id,
+                    'bank_transaction_id' => $btx->id,
+                    'month' => $dt->month,
+                    'year' => $dt->year,
+                    'entry_date' => $paymentDate,
+                    'status' => 1,
+                    'note' => $note,
+                    'created_by' => auth()->id(),
+                ]);
+            } elseif ($type === 'Bonus') {
+                $award = EmployeeLedger::create([
+                    'employee_id' => $employee->id,
+                    'branch_id' => $employee->branch_id,
+                    'reference_type' => 'bonus',
+                    'entry_type' => 'credit',
+                    'amount' => $amount,
+                    'credit' => $amount,
+                    'debit' => 0,
+                    'month' => $dt->month,
+                    'year' => $dt->year,
+                    'entry_date' => $paymentDate,
+                    'status' => 1,
+                    'note' => $note,
+                    'created_by' => auth()->id(),
+                ]);
+                EmployeeLedger::create([
+                    'employee_id' => $employee->id,
+                    'branch_id' => $employee->branch_id,
+                    'reference_type' => 'bonus_payment',
+                    'entry_type' => 'debit',
+                    'amount' => $amount,
+                    'credit' => 0,
+                    'debit' => $amount,
+                    'bank_id' => $request->payment_method,
+                    'transaction_id' => $tx->id,
+                    'bank_transaction_id' => $btx->id,
+                    'reversed_entry_id' => $award->id,
+                    'month' => $dt->month,
+                    'year' => $dt->year,
+                    'entry_date' => $paymentDate,
+                    'status' => 1,
+                    'note' => "Bonus paid: {$note}",
+                    'created_by' => auth()->id(),
                 ]);
             } else {
-                // Same month: add to existing values
-                // dd($staf->advance_payment);
-                $employee->update([
-                    'payment_date' => $request->payment_date,
-                    'advance_payment' => $employee->advance_payment + $request->payment_amount,
-                    'salary_pay' => $employee->salary_pay + $request->payment_amount,
-                ]);
-
-                EmployeePayments::updateOrCreate(
-                    [
-                        'employee_id' => $employee->id,
-                        'date' => date('Y-m-d'),
-                        'branch_id' => $employee->branch_id,
-                        'month' => Carbon::parse($payment_date)->startOfMonth(),
-                        'payment_date' => $request->payment_date,
-                        'payment' => $request->payment_amount,
-                        'bank_id' => $request->payment_method,
-                        'payment_type' => $request->payment_type,
-                        'created_by' => auth()->user()->id,
-                        'note' => $request->note,
-                    ]
-                );
-            }
-
-            $transaction = new Transaction();
-            $transaction->transaction_type = 'Employe Advance Payment';
-            $transaction->bank_id = $request->payment_method;
-            $transaction->date = $request->payment_date;
-            $transaction->branch_id = $employee->branch_id;
-            $transaction->employee_id = $employee->id;
-            $transaction->debit = $request->payment_amount;
-            $transaction->credit = NULL;
-            $transaction->created_by = auth()->user()->id;
-            $transaction->save();
-
-            $bank_transaction = new BankTransaction();
-            $bank_transaction->trans_type = 'withdraw';
-            $bank_transaction->pay_type = 'emp_pay';
-            $bank_transaction->date = $request->payment_date;
-            $bank_transaction->branch_id = $employee->branch_id;
-            $bank_transaction->bank_id = $request->payment_method;
-            $bank_transaction->employee_id = $employee->id;
-            $bank_transaction->amount = $request->payment_amount;
-            $bank_transaction->created_by = auth()->user()->id;
-            $bank_transaction->save();
-        }
-
-        // salary saction baki ase 
-
-        if ($request->payment_type == 'Salary') {
-
-            $staf_payment_date = $employee->payment_date;
-            $payment_date = $request->payment_date;
-
-            // Convert dates to Carbon
-            $oldMonth = Carbon::parse($staf_payment_date)->format('Y-m');
-            $newMonth = Carbon::parse($payment_date)->format('Y-m');
-
-            if ($oldMonth != $newMonth) {
-                // New month payment: Reset salary record
-                $employee->update([
-                    'payment_date' => $payment_date,
-                    'advance_payment' => 0,
-                    'salary_pay' => $employee->advance_payment + $request->payment_amount,
-                ]);
-
-                EmployeePayments::create([
-
+                // Direct Salary payment
+                EmployeeLedger::create([
                     'employee_id' => $employee->id,
-                    'date' => date('Y-m-d'),
                     'branch_id' => $employee->branch_id,
-                    'month' => Carbon::parse($payment_date)->startOfMonth(),
-                    'payment_type' => $request->payment_type,
-                    'payment' => $request->payment_amount,
+                    'reference_type' => 'salary_accrual',
+                    'entry_type' => 'credit',
+                    'amount' => $amount,
+                    'credit' => $amount,
+                    'debit' => 0,
+                    'month' => $dt->month,
+                    'year' => $dt->year,
+                    'entry_date' => $paymentDate,
+                    'status' => 1,
+                    'note' => "Direct salary for " . $dt->format('F Y'),
+                    'created_by' => auth()->id(),
+                ]);
+                EmployeeLedger::create([
+                    'employee_id' => $employee->id,
+                    'branch_id' => $employee->branch_id,
+                    'reference_type' => 'salary_payment',
+                    'entry_type' => 'debit',
+                    'amount' => $amount,
+                    'credit' => 0,
+                    'debit' => $amount,
                     'bank_id' => $request->payment_method,
-                    'payment_date' => $request->payment_date,
-                    'created_by' => auth()->user()->id,
-                    'note' => $request->note,
+                    'transaction_id' => $tx->id,
+                    'bank_transaction_id' => $btx->id,
+                    'month' => $dt->month,
+                    'year' => $dt->year,
+                    'entry_date' => $paymentDate,
+                    'status' => 1,
+                    'note' => $note,
+                    'created_by' => auth()->id(),
                 ]);
-                
-
-                // If payment completed for the month, reset
-                if ($employee->salary == $employee->salary_pay) {
-                    $employee->update([
-                        'payment_date' => $payment_date,
-                        'advance_payment' => 0,
-                        'salary_pay' => 0,
-                    ]);
-                }
-            } else {
-                // Same month: just update existing
-                $employee->update([
-                    'salary_pay' => $employee->salary_pay + $request->payment_amount,
-                ]);
-
-                EmployeePayments::updateOrCreate(
-                    [
-                        'employee_id' => $employee->id,
-                        'date' => date('Y-m-d'),
-                        'branch_id' => $employee->branch_id,
-                        'month' => Carbon::parse($payment_date)->startOfMonth(),
-                        'payment_date' => $request->payment_date,
-                        'payment' => $request->payment_amount,
-                        'bank_id' => $request->payment_method,
-                        'payment_type' => $request->payment_type,
-                        'created_by' => auth()->user()->id,
-                        'note' => $request->note,
-                    ]
-                );
             }
 
-            $transaction = new Transaction();
-            $transaction->transaction_type = 'Employe Payment';
-            $transaction->bank_id = $request->payment_method;
-            $transaction->date = $request->payment_date;
-            $transaction->branch_id = $employee->branch_id;
-            $transaction->employee_id = $employee->id;
-            $transaction->debit = $request->payment_amount;
-            $transaction->credit = NULL;
-            $transaction->created_by = auth()->user()->id;
-            $transaction->save();
+            $employee->payment_date = $paymentDate;
+            $employee->save();
 
-            $bank_transaction = new BankTransaction();
-            $bank_transaction->trans_type = 'withdraw';
-            $bank_transaction->pay_type = 'emp_pay';
-            $bank_transaction->date = $request->payment_date;
-            $bank_transaction->bank_id = $request->payment_method;
-            $bank_transaction->branch_id = $employee->branch_id;
-            $bank_transaction->employee_id = $employee->id;
-            $bank_transaction->amount = $request->payment_amount;
-            $bank_transaction->created_by = auth()->user()->id;
-            $bank_transaction->save();
-        }
+            EmployeePayments::create([
+                'employee_id' => $employee->id,
+                'date' => date('Y-m-d'),
+                'branch_id' => $employee->branch_id,
+                'month' => $dt->copy()->startOfMonth()->toDateString(),
+                'payment_type' => $type,
+                'payment' => $amount,
+                'bank_id' => $request->payment_method,
+                'payment_date' => $paymentDate,
+                'created_by' => auth()->id(),
+                'note' => $note,
+            ]);
+        });
 
-        session()->flash('success', __('Employe Payment successfully'));
+        session()->flash('success', __('Employee payment saved & ledger updated!'));
         return back();
     }
 
@@ -297,7 +294,10 @@ class EmployeeController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $employee = Employee::find($id);
+        $employee = Employee::findOrFail($id);
+        $oldSalary = round((float) $employee->salary, 2);
+        $newSalary = round((float) ($request->salary ?? $oldSalary), 2);
+
         $employee->update([
             'name' => $request->name,
             'father_name' => $request->father_name,
@@ -310,9 +310,39 @@ class EmployeeController extends Controller
             'gender' => $request->gender,
             'department_id' => $request->department_id,
             'designation_id' => $request->designation_id,
-            'salary' => $request->salary,
+            'branch_id' => (auth()->user()->branch_id == 1 && $request->filled('branch_id')) ? $request->branch_id : $employee->branch_id,
+            'salary' => $newSalary,
             'commission' => $request->commission,
         ]);
+
+        if (abs($newSalary - $oldSalary) >= 0.01) {
+            EmployeeSalaryHistory::create([
+                'employee_id' => $employee->id,
+                'branch_id' => $employee->branch_id,
+                'old_salary' => $oldSalary,
+                'new_salary' => $newSalary,
+                'effective_date' => date('Y-m-d'),
+                'reason' => 'Updated from Employee Edit form',
+                'changed_by' => auth()->id(),
+            ]);
+
+            EmployeeLedger::create([
+                'employee_id' => $employee->id,
+                'branch_id' => $employee->branch_id,
+                'reference_type' => 'salary_update',
+                'entry_type' => 'info',
+                'amount' => $newSalary,
+                'credit' => 0,
+                'debit' => 0,
+                'month' => (int) date('n'),
+                'year' => (int) date('Y'),
+                'entry_date' => date('Y-m-d'),
+                'status' => 1,
+                'note' => "Salary updated: TK " . number_format($oldSalary, 2) . " → TK " . number_format($newSalary, 2) . " (Employee Edit)",
+                'created_by' => auth()->id(),
+            ]);
+        }
+
         session()->flash('success', __('Employee updated successfully'));
         return back();
     }

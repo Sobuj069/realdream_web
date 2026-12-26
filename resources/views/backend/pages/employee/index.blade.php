@@ -74,7 +74,7 @@
                                     <th>{{ __('Joining Date') }}</th>
                                     <th>{{ __('Salary') }}</th>
                                     <th>{{ __('Payment Date') }}</th>
-                                    <th>{{ __('Advance Payment') }}</th>
+                                    <th>{{ __('Advance Balance') }}</th>
                                     <th class="header_style_right">{{ __('Action') }}</th>
                                 </tr>
                             </thead>
@@ -89,7 +89,7 @@
                                         <td>{{ number_format($data->salary, 2) }}
                                             {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }} </td>
                                         <td>{{ $data->payment_date }}</td>
-                                        <td>{{ number_format($data->advance_payment, 2) }}
+                                        <td class="font-weight-bold {{ ($data->advance_balance ?? 0) > 0 ? 'text-warning' : 'text-muted' }}">{{ number_format((float)($data->advance_balance ?? $data->advance_payment ?? 0), 2) }}
                                             {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }} </td>
                                         <td class="table_data_style_right">
                                             <div class="dropdown">
@@ -110,6 +110,12 @@
                                                             <i class="feather icon-edit"></i> {{ __('Edit') }}
                                                         </a>
                                                     @endif
+                                                    <a href="{{ route('payroll.ledger.show', $data->id) }}" class="dropdown-item text-success font-weight-bold">
+                                                        <i class="feather icon-book-open"></i> {{ __('Salary Ledger & History') }}
+                                                    </a>
+                                                    <a href="{{ route('payroll.manage', ['employee_id' => $data->id]) }}" class="dropdown-item text-info">
+                                                        <i class="feather icon-sliders"></i> {{ __('Advance / Bonus / Salary Update') }}
+                                                    </a>
                                                     <a href="{{ route('employee.salary.details',$data->id) }}"class="btn dropdown-item text-primary">
                                                         <i class="feather icon-printer"></i> {{ __('Salary Details') }}
                                                     </a>
@@ -175,6 +181,7 @@
                                                         <option value="">{{ __('Select Payment Type') }}</option>
                                                         <option value="Salary">{{ __('Salary') }}</option>
                                                         <option value="Advance">{{ __('Advance Payment') }}</option>
+                                                        <option value="Bonus">{{ __('Bonus Payment') }}</option>
                                                     </select>
                                                 </div>
                                                 <div class="col-md-12 mb-3">

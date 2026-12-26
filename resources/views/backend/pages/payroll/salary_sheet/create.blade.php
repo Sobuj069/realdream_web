@@ -45,6 +45,15 @@
                             </div>
                         </div>
 
+                        <div class="form-group mb-3">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="autoDeductAdvance" name="auto_deduct_advance" value="1" checked>
+                                <label class="custom-control-label font-weight-bold" for="autoDeductAdvance">
+                                    {{ __('Auto-adjust unpaid Advance Balance from salary (adjustable before payment)') }}
+                                </label>
+                            </div>
+                        </div>
+
                         <div class="alert alert-info border-0 shadow-sm mb-4">
                             <i class="feather icon-info mr-2"></i> {{ __('Generating a salary sheet will create pending salary records for all active employees in the selected branch for the specified month.') }}
                         </div>

@@ -325,6 +325,20 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified',
             Route::post('/generate', 'generate')->name('generate');
             Route::post('/pay/{id}', 'pay')->name('pay');
             Route::post('/update/{id}', 'update')->name('update');
+            Route::post('/reverse/{id}', 'reverse')->name('reverse');
+            Route::get('/payslip/{id}', 'payslip')->name('payslip');
+        });
+
+        // Advance, Bonus, Deduction, Salary Update, Reverse & Employee Salary Ledger
+        Route::controller(PayrollController::class)->group(function () {
+            Route::get('/manage', 'manage')->name('manage');
+            Route::post('/advance', 'storeAdvance')->name('advance.store');
+            Route::post('/bonus', 'storeBonus')->name('bonus.store');
+            Route::post('/deduction', 'storeDeduction')->name('deduction.store');
+            Route::post('/salary-update', 'updateSalary')->name('salary.update');
+            Route::post('/ledger/reverse/{id}', 'reverseLedger')->name('ledger.reverse');
+            Route::get('/ledger', 'ledgerIndex')->name('ledger.index');
+            Route::get('/ledger/{id}', 'employeeLedger')->name('ledger.show');
         });
     });
 

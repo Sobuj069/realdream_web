@@ -1304,8 +1304,14 @@
                 <a href="{{ route('payroll.attendance.index') }}" class="{{ $currentRoute === 'payroll.attendance.index' ? 'active-sub' : '' }}">
                     <i class="feather icon-chevron-right"></i> {{ __('Attendance Record') }}
                 </a>
-                <a href="{{ route('payroll.salary-sheet.index') }}" class="{{ $currentRoute === 'payroll.salary-sheet.index' ? 'active-sub' : '' }}">
+                <a href="{{ route('payroll.salary-sheet.index') }}" class="{{ str_starts_with($currentRoute, 'payroll.salary-sheet.') ? 'active-sub' : '' }}">
                     <i class="feather icon-chevron-right"></i> {{ __('Salary Sheet & Payslip') }}
+                </a>
+                <a href="{{ route('payroll.manage') }}" class="{{ $currentRoute === 'payroll.manage' ? 'active-sub' : '' }}">
+                    <i class="feather icon-chevron-right"></i> {{ __('Advance, Bonus & History') }}
+                </a>
+                <a href="{{ route('payroll.ledger.index') }}" class="{{ str_starts_with($currentRoute, 'payroll.ledger.') ? 'active-sub' : '' }}">
+                    <i class="feather icon-chevron-right"></i> {{ __('Employee Salary Ledger') }}
                 </a>
             </div>
         </div>

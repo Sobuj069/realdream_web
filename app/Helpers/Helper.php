@@ -127,6 +127,20 @@ function check_permission($routeName)
     $authUserPermissions = auth()->user()->role->permission;
     $authUserPermissions = json_decode($authUserPermissions, true);
 
+    // Special handling for payroll module (grant access if role has payroll or employee permission)
+    if ($routeName[0] === 'payroll') {
+        if (isset($authUserPermissions['payroll'][$routeName[1]])) {
+            return (bool) $authUserPermissions['payroll'][$routeName[1]];
+        }
+        if (isset($authUserPermissions['payroll']) && in_array(true, $authUserPermissions['payroll'], true)) {
+            return true;
+        }
+        if (isset($authUserPermissions['employee']) && in_array(true, $authUserPermissions['employee'], true)) {
+            return true;
+        }
+        return false;
+    }
+
     // Special handling for child-category module (inherits sub-category or category permission if not explicitly set)
     if ($routeName[0] === 'child-category') {
         if (isset($authUserPermissions['child-category'][$routeName[1]])) {
