@@ -147,7 +147,15 @@
                                                 <span class="badge badge-danger ml-1">{{ __('Return') }}</span>
                                             @endif
                                             @if ($item->product_variation_id != null)
-                                                <br><small class="text-muted">Variation: {{ $item->product_variation?->size?->size }}-{{ $item->product_variation?->color?->color }}</small>
+                                                @php
+                                                    $svParts = array_filter([
+                                                        $item->product_variation?->size?->size ? 'Size: ' . $item->product_variation->size->size : null,
+                                                        $item->product_variation?->color?->color ? 'Color: ' . $item->product_variation->color->color : null,
+                                                    ]);
+                                                @endphp
+                                                @if(!empty($svParts))
+                                                    <br><span class="badge badge-light border text-primary" style="font-size: 11px;">{{ implode(' | ', $svParts) }}</span>
+                                                @endif
                                             @endif
                                             @if (!empty($item->imei))
                                                 <br><small class="text-muted">IMEI: {{ str_replace(',', ', ', $item->imei) }}</small>

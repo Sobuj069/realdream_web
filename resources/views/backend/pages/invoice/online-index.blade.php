@@ -944,8 +944,16 @@
                                             @foreach ($inv_items as $item)
                                                 <div class="font-weight-bold mb-1" style="font-size: 12px;">
                                                     {{ $item->product?->name }}
-                                                    @if (env('APP_SC') == 'yes' && $item->product_variation)
-                                                        <span class="text-muted">({{ $item->product_variation?->size?->size }}-{{ $item->product_variation?->color?->color }})</span>
+                                                    @if ($item->product_variation_id != null && $item->product_variation)
+                                                        @php
+                                                            $vParts = array_filter([
+                                                                $item->product_variation?->size?->size ? 'Size: ' . $item->product_variation->size->size : null,
+                                                                $item->product_variation?->color?->color ? 'Color: ' . $item->product_variation->color->color : null,
+                                                            ]);
+                                                        @endphp
+                                                        @if(!empty($vParts))
+                                                            <span class="badge badge-light border text-primary ml-1" style="font-size: 10.5px;">{{ implode(' | ', $vParts) }}</span>
+                                                        @endif
                                                     @endif
                                                     @if ($item->is_return == 1)
                                                         <span class="badge bg-danger text-white">Return</span>
@@ -1429,7 +1437,15 @@
                                                                           <span class="badge badge-danger ml-1">{{ __('Return') }}</span>
                                                                       @endif
                                                                       @if ($m_item->product_variation_id != null)
-                                                                          <br><small class="text-muted">Variation: {{ $m_item->product_variation?->size?->size }}-{{ $m_item->product_variation?->color?->color }}</small>
+                                                                          @php
+                                                                              $mvParts = array_filter([
+                                                                                  $m_item->product_variation?->size?->size ? 'Size: ' . $m_item->product_variation->size->size : null,
+                                                                                  $m_item->product_variation?->color?->color ? 'Color: ' . $m_item->product_variation->color->color : null,
+                                                                              ]);
+                                                                          @endphp
+                                                                          @if(!empty($mvParts))
+                                                                              <br><span class="badge badge-light border text-primary" style="font-size: 11px;">{{ implode(' | ', $mvParts) }}</span>
+                                                                          @endif
                                                                       @endif
                                                                       @if (env('APP_SC') == 'yes' && !empty($m_item->product?->barcode))
                                                                           <br><small class="text-muted">Barcode: {{ $m_item->product?->barcode }}</small>

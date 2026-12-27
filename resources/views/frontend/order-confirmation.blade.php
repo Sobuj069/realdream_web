@@ -67,7 +67,10 @@
               @endif
               <div>
                 <p class="font-medium text-black">{{ $item->product_name }}</p>
-                <span class="text-[12px] text-gray-500">Qty: {{ $item->quantity }} × TK {{ number_format($item->unit_price, 0) }}</span>
+                @if(!empty($item->variation_label))
+                  <span class="inline-block mt-0.5 mb-0.5 bg-gray-100 border border-gray-200 text-[#222222] text-[11px] font-semibold px-2 py-0.5 rounded-[3px]">{{ $item->variation_label }}</span>
+                @endif
+                <span class="block text-[12px] text-gray-500">Qty: {{ $item->quantity }} × TK {{ number_format($item->unit_price, 0) }}</span>
               </div>
             </div>
             <span class="font-bold text-black whitespace-nowrap">TK {{ number_format($item->total_price, 0) }}</span>

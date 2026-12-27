@@ -961,16 +961,71 @@ class FrontendController extends Controller
                         ->value('id');
                 }
 
-                WebsiteOrderItem::create([
+                $variationId = null;
+                $variantLabel = trim((string) ($item['variant'] ?? ''));
+
+                if ($productId) {
+                    if (!empty($item['variation_id']) && is_numeric($item['variation_id'])) {
+                        $matchedVar = \App\Models\ProductVariation::with(['size', 'color'])
+                            ->where('product_id', $productId)
+                            ->where('id', (int) $item['variation_id'])
+                            ->first();
+                        if ($matchedVar) {
+                            $variationId = $matchedVar->id;
+                            $vParts = [];
+                            if ($matchedVar->size?->size) $vParts[] = 'Size: ' . $matchedVar->size->size;
+                            if ($matchedVar->color?->color) $vParts[] = 'Color: ' . $matchedVar->color->color;
+                            if (!empty($vParts)) $variantLabel = implode(' | ', $vParts);
+                        }
+                    }
+
+                    // Fallback: match by size / color string if variation_id wasn't sent
+                    if (!$variationId && (!empty($item['size']) || !empty($item['color']) || $variantLabel !== '')) {
+                        $reqSize = strtolower(trim((string) ($item['size'] ?? '')));
+                        $reqColor = strtolower(trim((string) ($item['color'] ?? '')));
+                        if ($reqSize === '' && preg_match('/size\s*:\s*([^,|]+)/i', $variantLabel, $sm)) {
+                            $reqSize = strtolower(trim($sm[1]));
+                        }
+                        if ($reqColor === '' && preg_match('/color\s*:\s*([^,|]+)/i', $variantLabel, $cm)) {
+                            $reqColor = strtolower(trim($cm[1]));
+                        }
+
+                        if ($reqSize !== '' || $reqColor !== '') {
+                            $prodVars = \App\Models\ProductVariation::with(['size', 'color'])
+                                ->where('product_id', $productId)
+                                ->get();
+                            $foundVar = $prodVars->first(function ($pv) use ($reqSize, $reqColor) {
+                                $sOk = $reqSize === '' || strtolower(trim((string) ($pv->size?->size ?? ''))) === $reqSize;
+                                $cOk = $reqColor === '' || strtolower(trim((string) ($pv->color?->color ?? ''))) === $reqColor;
+                                return $sOk && $cOk;
+                            });
+                            if ($foundVar) {
+                                $variationId = $foundVar->id;
+                                $vParts = [];
+                                if ($foundVar->size?->size) $vParts[] = 'Size: ' . $foundVar->size->size;
+                                if ($foundVar->color?->color) $vParts[] = 'Color: ' . $foundVar->color->color;
+                                if (!empty($vParts)) $variantLabel = implode(' | ', $vParts);
+                            }
+                        }
+                    }
+                }
+
+                $itemPayload = [
                     'website_order_id' => $order->id,
                     'product_id' => $productId,
+                    'product_variation_id' => $variationId,
                     'product_name' => $item['name'] ?? 'Product',
                     'product_barcode' => $item['barcode'] ?? ($item['sku'] ?? null),
                     'product_image' => $item['image'] ?? null,
                     'unit_price' => $unitPrice,
                     'quantity' => $qty,
                     'total_price' => $lineTotal,
-                ]);
+                ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('website_order_items', 'variant_label')) {
+                    $itemPayload['variant_label'] = $variantLabel !== '' ? $variantLabel : null;
+                }
+
+                WebsiteOrderItem::create($itemPayload);
             }
 
             if ($appliedCoupon) {
@@ -1018,11 +1073,11 @@ class FrontendController extends Controller
     {
         $order = null;
         if ($order_number) {
-            $order = WebsiteOrder::with('items')->where('order_no', $order_number)->first();
+            $order = WebsiteOrder::with(['items.variation.size', 'items.variation.color'])->where('order_no', $order_number)->first();
         }
 
         if (!$order && $request->session()->has('order_id')) {
-            $order = WebsiteOrder::with('items')->find($request->session()->get('order_id'));
+            $order = WebsiteOrder::with(['items.variation.size', 'items.variation.color'])->find($request->session()->get('order_id'));
         }
 
         if (!$order) {

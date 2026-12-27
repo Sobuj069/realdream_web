@@ -86,7 +86,7 @@ class WebsiteOrderController extends Controller
         }
 
         $query = (clone $baseQuery)
-            ->with(['items.product.unit', 'items.variation', 'invoice'])
+            ->with(['items.product.unit', 'items.variation.size', 'items.variation.color', 'invoice'])
             ->orderBy('created_at', 'desc');
         $this->applyStatusFilter($query, $status);
 
@@ -361,13 +361,10 @@ class WebsiteOrderController extends Controller
                 $syncedStock = (float) sync_product_purchase_stock($prodModel);
             }
             if ($variationId) {
-                $varStock = (float) PurchaseItem::where('product_id', $productId)
+                return (float) PurchaseItem::where('product_id', $productId)
                     ->where('product_variation_id', $variationId)
                     ->where('stock_qty', '>', 0)
                     ->sum('stock_qty');
-                if ($varStock > 0) {
-                    return $varStock;
-                }
             }
             $dbStock = (float) PurchaseItem::where('product_id', $productId)
                 ->where('stock_qty', '>', 0)
@@ -477,7 +474,7 @@ class WebsiteOrderController extends Controller
                 'status' => 'required|string',
             ]);
 
-        $order = WebsiteOrder::with(['items.product', 'items.variation'])->findOrFail($id);
+        $order = WebsiteOrder::with(['items.product', 'items.variation.size', 'items.variation.color'])->findOrFail($id);
         $newStatus = strtolower(trim($request->status));
         $userBranchId = (auth()->check() && (int) auth()->user()->branch_id !== 1)
             ? (int) auth()->user()->branch_id
@@ -659,6 +656,8 @@ class WebsiteOrderController extends Controller
                     $invoice->courier_type = str_contains($rawService, 'pathao') ? 'Pathao' : (str_contains($rawService, 'redx') ? 'RedX' : 'Steadfast');
                     $delCharge = (float)($order->shipping_fee ?? $order->shipping_cost ?? 0);
                     $discAmount = (float)($order->discount ?? 0);
+                    $itemsSub = (float) ($order->subtotal ?: $order->items->sum('subtotal'));
+                    $invoice->estimated_amount = $itemsSub;
                     $invoice->total_amount = (float)$order->total_amount;
                     $invoice->delivery_charge = $delCharge;
                     $invoice->discount = $discAmount;
@@ -950,7 +949,7 @@ class WebsiteOrderController extends Controller
      */
     public function orderDetails($id)
     {
-        $order = WebsiteOrder::with(['items.product.unit', 'items.variation', 'customer', 'branch', 'invoice'])->findOrFail($id);
+        $order = WebsiteOrder::with(['items.product.unit', 'items.variation.size', 'items.variation.color', 'customer', 'branch', 'invoice'])->findOrFail($id);
 
         foreach ($order->items as $item) {
             $stockInfo = $this->resolveItemAvailableStock($item);
@@ -1006,7 +1005,7 @@ class WebsiteOrderController extends Controller
      */
     public function printInvoice($id)
     {
-        $order = WebsiteOrder::with(['items.product', 'items.variation', 'customer'])->findOrFail($id);
+        $order = WebsiteOrder::with(['items.product', 'items.variation.size', 'items.variation.color', 'customer'])->findOrFail($id);
         return view('backend.pages.website_orders.print', compact('order'));
     }
 

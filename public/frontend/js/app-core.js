@@ -65,12 +65,16 @@ const StoreCartEngine = {
     let items = this.get();
     const targetName = String(item.name || '').trim().toLowerCase();
     const targetId = item.id ? String(item.id) : null;
+    const targetVarId = item.variation_id ? String(item.variation_id) : '';
     const targetVariant = String(item.variant || '').trim().toLowerCase();
 
     const idx = items.findIndex((i) => {
       const sameItem = (targetId && i.id && String(i.id) === targetId) ||
         String(i.name || '').trim().toLowerCase() === targetName;
-      return sameItem && String(i.variant || '').trim().toLowerCase() === targetVariant;
+      const sameVar = targetVarId
+        ? String(i.variation_id || '') === targetVarId
+        : String(i.variant || '').trim().toLowerCase() === targetVariant;
+      return sameItem && sameVar;
     });
 
     const qtyToAdd = parseInt(item.qty, 10) || 1;
@@ -78,6 +82,9 @@ const StoreCartEngine = {
 
     if (idx > -1) {
       items[idx].qty = (parseInt(items[idx].qty, 10) || 1) + qtyToAdd;
+      if (item.image) items[idx].image = item.image;
+      if (item.variation_id) items[idx].variation_id = item.variation_id;
+      if (item.variant) items[idx].variant = item.variant;
     } else {
       items.push({
         id: item.id || null,
@@ -85,6 +92,9 @@ const StoreCartEngine = {
         price: parseFloat(item.price) || 0,
         image: item.image || '',
         barcode: item.barcode || item.sku || '',
+        variation_id: item.variation_id || null,
+        size: item.size || '',
+        color: item.color || '',
         variant: item.variant || '',
         url: item.url || '#',
         is_free_delivery: item.is_free_delivery ? 1 : 0,
@@ -270,10 +280,8 @@ const StoreCartEngine = {
           </a>
           <div class="flex-1 min-w-0">
             <a href="${item.url || '#'}" class="text-[14px] font-medium text-black hover:text-robe-orange line-clamp-2 leading-snug block">${escapeHtmlStr(item.name)}</a>
-            <div class="text-[12px] text-robe-muted mt-1 space-x-2">
-              ${item.barcode ? `<span>ID: ${escapeHtmlStr(item.barcode)}</span>` : ''}
-              ${item.variant ? `<span>${escapeHtmlStr(item.variant)}</span>` : ''}
-            </div>
+            ${item.variant ? `<div class="mt-1"><span class="inline-block bg-gray-100 border border-gray-200 text-[#222222] text-[11px] font-semibold px-2 py-0.5 rounded-[3px]">${escapeHtmlStr(item.variant)}</span></div>` : ''}
+            ${item.barcode ? `<div class="text-[11.5px] text-robe-muted mt-0.5">ID: ${escapeHtmlStr(item.barcode)}</div>` : ''}
             <div class="flex items-center justify-between mt-2.5">
               <div class="inline-flex items-center border border-gray-300 rounded-[3px] h-7">
                 <button type="button" onclick="StoreCart.updateQty(${idx}, -1)" class="w-7 h-full flex items-center justify-center text-gray-700 hover:bg-gray-100 text-sm font-semibold cursor-pointer">−</button>

@@ -464,7 +464,8 @@
   let selectedPdpSize = @json(!empty($sizeOptions) ? array_values($sizeOptions)[0]['size'] : '');
   let activePdpImage = @json($mainImg);
 
-  function syncVariationImage() {
+  function getSelectedVariationObj() {
+    if (!Array.isArray(pdpVariationsData) || pdpVariationsData.length === 0) return null;
     let matched = pdpVariationsData.find((v) => {
       const cOk = !selectedPdpColor || (v.color || '').toLowerCase() === selectedPdpColor.toLowerCase();
       const sOk = !selectedPdpSize || (v.size || '').toLowerCase() === selectedPdpSize.toLowerCase();
@@ -476,6 +477,11 @@
     if (!matched && selectedPdpSize) {
       matched = pdpVariationsData.find((v) => (v.size || '').toLowerCase() === selectedPdpSize.toLowerCase());
     }
+    return matched || null;
+  }
+
+  function syncVariationImage() {
+    const matched = getSelectedVariationObj();
     if (matched && matched.image) {
       activePdpImage = matched.image;
       const img = document.getElementById('main-product-img');
@@ -509,10 +515,13 @@
   }
 
   function getSelectedVariantText() {
+    const matched = getSelectedVariationObj();
     const parts = [];
-    if (selectedPdpColor) parts.push('Color: ' + selectedPdpColor);
-    if (selectedPdpSize) parts.push('Size: ' + selectedPdpSize);
-    return parts.join(', ');
+    const sz = (matched && matched.size) ? matched.size : selectedPdpSize;
+    const cl = (matched && matched.color) ? matched.color : selectedPdpColor;
+    if (sz) parts.push('Size: ' + sz);
+    if (cl) parts.push('Color: ' + cl);
+    return parts.join(' | ');
   }
 
   function submitProductReview(e) {
@@ -554,12 +563,16 @@
 
   function handleAddToCart() {
     const qty = parseInt(document.getElementById('product-qty')?.value || 1, 10);
+    const matchedVar = getSelectedVariationObj();
     StoreCart.add({
       id: '{{ $product['id'] ?? '' }}',
       name: '{{ addslashes($product['name'] ?? '') }}',
       price: {{ (float)($product['price'] ?? 0) }},
       image: activePdpImage || '{{ addslashes($mainImg) }}',
       barcode: '{{ addslashes($product['sku'] ?? '') }}',
+      variation_id: matchedVar ? matchedVar.id : null,
+      size: (matchedVar && matchedVar.size) ? matchedVar.size : (selectedPdpSize || ''),
+      color: (matchedVar && matchedVar.color) ? matchedVar.color : (selectedPdpColor || ''),
       variant: getSelectedVariantText(),
       url: window.location.href,
       is_free_delivery: {{ !empty($product['is_free_delivery']) ? 1 : 0 }},
@@ -569,12 +582,16 @@
 
   function handleBuyNow() {
     const qty = parseInt(document.getElementById('product-qty')?.value || 1, 10);
+    const matchedVar = getSelectedVariationObj();
     StoreCart.add({
       id: '{{ $product['id'] ?? '' }}',
       name: '{{ addslashes($product['name'] ?? '') }}',
       price: {{ (float)($product['price'] ?? 0) }},
       image: activePdpImage || '{{ addslashes($mainImg) }}',
       barcode: '{{ addslashes($product['sku'] ?? '') }}',
+      variation_id: matchedVar ? matchedVar.id : null,
+      size: (matchedVar && matchedVar.size) ? matchedVar.size : (selectedPdpSize || ''),
+      color: (matchedVar && matchedVar.color) ? matchedVar.color : (selectedPdpColor || ''),
       variant: getSelectedVariantText(),
       url: window.location.href,
       is_free_delivery: {{ !empty($product['is_free_delivery']) ? 1 : 0 }},

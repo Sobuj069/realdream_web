@@ -1018,6 +1018,9 @@ body.dark-theme .badge-web-pill, html.dark-theme .badge-web-pill {
                                     <div class="d-flex justify-content-between align-items-start">
                                         <div>
                                             <span class="sku-pill">{{ $prodSku }}</span>
+                                            @if(!empty($item->variation_label))
+                                                <span class="badge ml-1" style="background:#ede9fe; color:#5b21b6; border:1px solid #ddd6fe; font-size:11px; font-weight:700; padding:2px 8px; border-radius:4px;">{{ $item->variation_label }}</span>
+                                            @endif
                                             <h6 class="product-title mt-1 mb-1">{{ $item->product_name ?: ($prod->name ?? 'Product Item') }}</h6>
                                             <div class="small mb-1 d-flex align-items-center flex-wrap gap-2">
                                                 <span class="text-purple fw-bold">৳{{ number_format($rate) }}</span>

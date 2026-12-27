@@ -11,7 +11,7 @@ class WebsiteOrderItem extends Model
 
     protected $guarded = [];
 
-    protected $appends = ['image_url'];
+    protected $appends = ['image_url', 'variation_label'];
 
     public function order()
     {
@@ -33,10 +33,33 @@ class WebsiteOrderItem extends Model
         if (!empty($this->product_image)) {
             return $this->product_image;
         }
+        if ($this->product_variation_id && $this->variation && $this->variation->has_custom_image) {
+            return $this->variation->image_url;
+        }
         if ($this->product && !empty($this->product->thumbnail_url)) {
             return $this->product->thumbnail_url;
         }
         return asset('backend/images/no_images.png');
+    }
+
+    public function getVariationLabelAttribute(): string
+    {
+        if ($this->product_variation_id) {
+            $var = $this->relationLoaded('variation') ? $this->variation : $this->variation()->with(['size', 'color'])->first();
+            if ($var) {
+                $parts = [];
+                if ($var->size?->size) {
+                    $parts[] = 'Size: ' . $var->size->size;
+                }
+                if ($var->color?->color) {
+                    $parts[] = 'Color: ' . $var->color->color;
+                }
+                if (!empty($parts)) {
+                    return implode(' | ', $parts);
+                }
+            }
+        }
+        return trim((string) ($this->attributes['variant_label'] ?? ''));
     }
 
     public function getSubtotalAttribute($value)

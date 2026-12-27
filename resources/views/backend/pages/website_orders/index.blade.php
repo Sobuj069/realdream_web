@@ -1011,6 +1011,9 @@
                                                 <span>{{ $firstItem->product_code ?? ($firstItem->product?->barcode ?? 'N/A') }}</span>
                                                 <span class="text-muted ml-1">{{ $firstItem->quantity }}x</span>
                                             </div>
+                                            @if(!empty($firstItem->variation_label))
+                                                <div style="font-size: 10.5px; color: #6d28d9; font-weight: 700; line-height: 1.25;">{{ $firstItem->variation_label }}</div>
+                                            @endif
                                             <div class="item-price">
                                                 ৳{{ number_format($firstItem->subtotal, 0) }}
                                                 @if($order->items->count() > 1)
@@ -1379,6 +1382,7 @@
                                 <img src="${item.image_url}" style="width: 44px; height: 44px; border-radius: 6px; object-fit: cover;" alt="">
                                 <div>
                                     <div class="font-weight-bold">${item.product_name}</div>
+                                    ${item.variation_label ? `<div class="mt-1"><span class="badge" style="background:#ede9fe; color:#5b21b6; border:1px solid #ddd6fe; font-size:10.5px; font-weight:700;">${item.variation_label}</span></div>` : ''}
                                     <div class="text-muted small">Code: ${item.product_code || 'N/A'} | Qty: ${item.quantity}</div>
                                 </div>
                             </div>
@@ -1580,6 +1584,7 @@
                             <span>${first.product_code || 'N/A'}</span>
                             <span class="text-muted ml-1">${first.quantity}x</span>
                         </div>
+                        ${first.variation_label ? `<div style="font-size: 10.5px; color: #6d28d9; font-weight: 700; line-height: 1.25;">${first.variation_label}</div>` : ''}
                         <div class="item-price">
                             ৳${parseFloat(first.subtotal).toFixed(0)}
                             ${moreBadge}

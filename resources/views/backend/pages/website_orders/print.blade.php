@@ -87,10 +87,10 @@
         <table class="header-table">
             <tr>
                 <td>
-                    <div class="title">{{ get_setting('com_name') ?: 'CAMERA BD' }}</div>
+                    <div class="title">{{ get_setting('com_name') ?: 'REAL DREAM' }}</div>
                     <div style="font-size: 11px; color: #666; margin-top: 4px;">
-                        {{ get_setting('com_address') ?: 'Jamuna Future park , Level-4 , Block-c , Shop No 012B1' }}<br>
-                        Phone: {{ get_setting('com_phone') ?: '01352146344' }} | Email: {{ get_setting('com_email') ?: 'camerabd.shop@gmail.com' }}
+                        {{ get_setting('com_address') ?: 'Dhaka, Bangladesh' }}<br>
+                        Phone: {{ get_setting('com_phone') ?: '01700000000' }} | Email: {{ get_setting('com_email') ?: 'info@realdream.com.bd' }}
                     </div>
                 </td>
                 <td class="text-right">
@@ -146,6 +146,9 @@
                         <td class="text-center">{{ $idx + 1 }}</td>
                         <td>
                             <strong>{{ $item->product_name }}</strong>
+                            @if(!empty($item->variation_label))
+                                <br><span class="badge" style="background:#ede9fe; color:#5b21b6; margin-top:3px;">{{ $item->variation_label }}</span>
+                            @endif
                             @if($item->product_barcode)
                                 <br><small style="color: #666;">SKU / Barcode: {{ $item->product_barcode }}</small>
                             @endif

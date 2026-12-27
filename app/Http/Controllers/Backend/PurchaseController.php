@@ -145,18 +145,23 @@ class PurchaseController extends Controller
 
         if ($userBranchId == 1) {
             if ($filterBranchId) {
-                $suppliers = Supplier::where('branch_id', $filterBranchId)->where('status', 1)->get();
+                Supplier::ensureWalkInForBranch((int) $filterBranchId);
+                $suppliers = Supplier::where('branch_id', $filterBranchId)->where('status', 1)->orderBy('id', 'asc')->get();
                 $categoryIds = BranchCategory::where('branch_id', $filterBranchId)->pluck('category_id');
                 $productIds = BranchProduct::where('branch_id', $filterBranchId)->pluck('product_id');
                 $categories = Category::whereIn('id', $categoryIds)->orderBy('id', 'desc')->get();
                 $products = Product::whereIn('id', $productIds)->orderBy('name', 'asc')->get();
             } else {
-                $suppliers = Supplier::where('status', 1)->get();
+                foreach (Branch::withoutGlobalScopes()->where('status', 1)->pluck('id') as $bId) {
+                    Supplier::ensureWalkInForBranch((int) $bId);
+                }
+                $suppliers = Supplier::where('status', 1)->orderBy('id', 'asc')->get();
                 $categories = Category::orderBy('name', 'asc')->get();
                 $products = Product::orderBy('name', 'asc')->get();
             }
         } else {
-            $suppliers = Supplier::where('branch_id', $userBranchId)->where('status', 1)->get();
+            Supplier::ensureWalkInForBranch((int) $userBranchId);
+            $suppliers = Supplier::where('branch_id', $userBranchId)->where('status', 1)->orderBy('id', 'asc')->get();
             $categoryIds = BranchCategory::where('branch_id', $userBranchId)->pluck('category_id');
             $productIds = BranchProduct::where('branch_id', $userBranchId)->pluck('product_id');
             $categories = Category::whereIn('id', $categoryIds)->orderBy('id', 'desc')->get();
@@ -183,6 +188,10 @@ class PurchaseController extends Controller
     {
         $request->validate([
             'date' => 'required|date|before_or_equal:today',
+            'supplier_id' => 'required|exists:suppliers,id',
+        ], [
+            'supplier_id.required' => __('Please select a supplier before submitting purchase.'),
+            'supplier_id.exists' => __('Selected supplier is invalid.'),
         ]);
 
         if (empty($request->new_product)) {
@@ -445,6 +454,10 @@ class PurchaseController extends Controller
     {
         $request->validate([
             'date' => 'required|date|before_or_equal:today',
+            'supplier_id' => 'required|exists:suppliers,id',
+        ], [
+            'supplier_id.required' => __('Please select a supplier before updating purchase.'),
+            'supplier_id.exists' => __('Selected supplier is invalid.'),
         ]);
 
         $purchase = Purchase::findOrFail($id);

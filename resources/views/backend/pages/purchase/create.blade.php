@@ -546,7 +546,7 @@
                     });
                 },
                 select: function(event, ui) {
-                    if ($("#supplier").val() === "") {
+                    if (!$("#supplier").val()) {
                         iziToast.warning({
                             title: "{{ __('Please Select Supplier First!') }}",
                             position: "topRight",
@@ -1160,8 +1160,17 @@
                 toggleSubmitAndResetButtons();
             });
 
-            // Prevent form submit if no product added
+            // Prevent form submit if no supplier or no product added
             $(document).on('submit', '#purchaseForm', function(e) {
+                if (!$("#supplier").val()) {
+                    e.preventDefault();
+                    iziToast.warning({
+                        title: "{{ __('Error') }}",
+                        message: "{{ __('Please select a supplier first.') }}",
+                        position: "topRight"
+                    });
+                    return false;
+                }
                 if ($("#table_body tr").length === 0) {
                     e.preventDefault();
                     iziToast.warning({

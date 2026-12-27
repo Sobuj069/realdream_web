@@ -367,7 +367,10 @@
             <td class="py-3 pr-2">
               <div class="flex items-center gap-2.5">
                 ${imgHtml}
-                <span class="font-medium text-black line-clamp-2 max-w-[170px]">${escapeHtmlStr(item.name)}</span>
+                <div class="min-w-0">
+                  <span class="font-medium text-black line-clamp-2 max-w-[180px] block">${escapeHtmlStr(item.name)}</span>
+                  ${item.variant ? `<span class="inline-block mt-1 bg-gray-100 border border-gray-200 text-[#222222] text-[10.5px] font-semibold px-1.5 py-0.5 rounded-[3px]">${escapeHtmlStr(item.variant)}</span>` : ''}
+                </div>
               </div>
             </td>
             <td class="py-3 px-2 text-center">

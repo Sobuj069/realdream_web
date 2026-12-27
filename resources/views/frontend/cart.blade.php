@@ -134,6 +134,7 @@
             </a>
             <div class="min-w-0 flex-1">
               <a href="${item.url || '#'}" class="text-[14px] font-medium text-black hover:text-robe-orange line-clamp-2">${escapeHtmlStr(item.name)}</a>
+              ${item.variant ? `<div class="mt-1"><span class="inline-block bg-gray-100 border border-gray-200 text-[#222222] text-[11px] font-semibold px-2 py-0.5 rounded-[3px]">${escapeHtmlStr(item.variant)}</span></div>` : ''}
               ${item.barcode ? `<span class="text-[11.5px] text-gray-500 block mt-0.5">ID: ${escapeHtmlStr(item.barcode)}</span>` : ''}
               <button type="button" onclick="StoreCart.remove(${idx})" class="text-[12px] text-robe-discount hover:underline mt-1 cursor-pointer">Remove</button>
             </div>

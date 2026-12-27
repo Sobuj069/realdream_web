@@ -27,11 +27,16 @@ class SupplierController extends Controller
 
         if ($userBranchId == 1) {
             if ($filterBranchId) {
+                Supplier::ensureWalkInForBranch((int) $filterBranchId);
                 $query->where('branch_id', $filterBranchId);
             } else {
+                foreach (Branch::withoutGlobalScopes()->where('status', 1)->pluck('id') as $bId) {
+                    Supplier::ensureWalkInForBranch((int) $bId);
+                }
                 $data['suppliers'] = Supplier::orderBy('id', 'desc')->paginate(20);
             }
         } else {
+            Supplier::ensureWalkInForBranch((int) $userBranchId);
             $query->where('branch_id', $userBranchId);
         }
 
