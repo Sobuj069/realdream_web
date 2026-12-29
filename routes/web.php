@@ -77,6 +77,7 @@ use App\Http\Controllers\Backend\StorefrontSettingController;
 
 
 use App\Http\Controllers\FrontendController;
+use App\Http\Controllers\CustomerAuthController;
 
 // Frontend Routes
 Route::get('/', [FrontendController::class, 'index'])->name('frontend');
@@ -103,6 +104,23 @@ Route::get('/wishlist', [FrontendController::class, 'wishlist'])->name('frontend
 Route::post('/api/meta-capi/track', [FrontendController::class, 'trackCapiEvent'])->name('meta-capi.track');
 Route::post('/api/coupon/apply', [FrontendController::class, 'applyCoupon'])->name('frontend.coupon.apply');
 Route::post('/product/{product}/review', [FrontendController::class, 'submitReview'])->name('frontend.product.review');
+
+// Dedicated Customer Authentication & Account Portal (Isolated from Admin Auth)
+Route::prefix('customer')->name('customer.')->group(function () {
+    Route::middleware('guest:customer')->group(function () {
+        Route::get('/login', [CustomerAuthController::class, 'showLogin'])->name('login');
+        Route::post('/login', [CustomerAuthController::class, 'login'])->name('login.submit');
+        Route::get('/register', [CustomerAuthController::class, 'showRegister'])->name('register');
+        Route::post('/register', [CustomerAuthController::class, 'register'])->name('register.submit');
+    });
+
+    Route::middleware('auth:customer')->group(function () {
+        Route::get('/account', [CustomerAuthController::class, 'account'])->name('account');
+        Route::post('/account/profile', [CustomerAuthController::class, 'updateProfile'])->name('profile.update');
+        Route::post('/account/password', [CustomerAuthController::class, 'updatePassword'])->name('password.update');
+        Route::post('/logout', [CustomerAuthController::class, 'logout'])->name('logout');
+    });
+});
 
 // Facebook / Meta Product Catalog XML & CSV Feeds (Dynamic & Real-time)
 Route::get('/facebook-feed.xml', [FacebookFeedController::class, 'xmlFeed'])->name('facebook.feed.xml');

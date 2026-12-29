@@ -145,12 +145,16 @@
             </span>
           </button>
 
-          <!-- Circular Account Icon -->
-          <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" title="{{ auth()->check() ? 'Dashboard' : 'Sign In' }}" class="w-[42px] h-[42px] rounded-full bg-[#1e1e1e] hover:bg-[#2c2c2c] border border-white/10 flex items-center justify-center text-white transition-colors">
+          <!-- Circular Account Icon (Customer Auth ONLY - never Admin Login) -->
+          @php $customerLoggedIn = auth('customer')->check(); @endphp
+          <a href="{{ $customerLoggedIn ? route('customer.account') : route('customer.login') }}" title="{{ $customerLoggedIn ? ('My Account (' . (auth('customer')->user()->name ?: 'Customer') . ')') : 'Customer Login' }}" aria-label="{{ $customerLoggedIn ? 'My Account' : 'Customer Login' }}" class="relative w-[42px] h-[42px] rounded-full bg-[#1e1e1e] hover:bg-[#2c2c2c] border border-white/10 flex items-center justify-center text-white transition-colors">
             <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
               <circle cx="12" cy="7" r="4"/>
             </svg>
+            @if($customerLoggedIn)
+              <span class="absolute top-0 right-0 w-2.5 h-2.5 bg-emerald-600 border border-black rounded-full" aria-hidden="true"></span>
+            @endif
           </a>
 
           <!-- Circular Wishlist Icon with Orange Badge -->
@@ -293,14 +297,14 @@
         <span class="text-[10px]">Wishlist</span>
       </a>
 
-      <!-- Sign In / Account -->
-      <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="flex flex-col items-center justify-center gap-0.5 text-[#595959]">
+      <!-- Sign In / Account (Customer Auth ONLY - never Admin Login) -->
+      <a href="{{ auth('customer')->check() ? route('customer.account') : route('customer.login') }}" class="flex flex-col items-center justify-center gap-0.5 {{ request()->routeIs('customer.*') ? 'text-black font-semibold' : 'text-[#595959]' }}">
         <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="9"/>
           <circle cx="12" cy="9" r="3"/>
           <path stroke-linecap="round" d="M6.5 19a6.5 6.5 0 0111 0"/>
         </svg>
-        <span class="text-[10px]">{{ auth()->check() ? 'Account' : 'Sign In' }}</span>
+        <span class="text-[10px]">{{ auth('customer')->check() ? 'Account' : 'Sign In' }}</span>
       </a>
     </div>
   </nav>

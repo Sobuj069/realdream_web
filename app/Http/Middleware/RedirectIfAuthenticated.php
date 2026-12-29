@@ -21,6 +21,9 @@ class RedirectIfAuthenticated
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
+                if ($guard === 'customer') {
+                    return redirect()->route('customer.account');
+                }
                 return redirect(RouteServiceProvider::HOME);
             }
         }

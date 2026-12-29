@@ -93,7 +93,7 @@
           <li><a href="{{ route('frontend.wishlist') }}" class="hover:text-robe-orange transition-colors">Wishlist</a></li>
           <li><a href="{{ route('frontend.cart') }}" class="hover:text-robe-orange transition-colors">Shopping Cart</a></li>
           <li><a href="{{ route('frontend.checkout') }}" class="hover:text-robe-orange transition-colors">Checkout</a></li>
-          <li><a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="hover:text-robe-orange transition-colors">Account Login</a></li>
+          <li><a href="{{ auth('customer')->check() ? route('customer.account') : route('customer.login') }}" class="hover:text-robe-orange transition-colors">{{ auth('customer')->check() ? 'My Account' : 'Customer Login' }}</a></li>
         </ul>
       </div>
 

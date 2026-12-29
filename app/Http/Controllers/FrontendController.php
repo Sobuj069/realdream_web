@@ -887,9 +887,9 @@ class FrontendController extends Controller
         $totalAmount = max(0, $subtotal + $shippingCost - $discount);
 
         // Find or create Customer in customers table if exists
-        $customerId = null;
+        $customerId = auth('customer')->id();
         try {
-            if (class_exists(\App\Models\Customer::class)) {
+            if (!$customerId && class_exists(\App\Models\Customer::class)) {
                 $cleanPhone = preg_replace('/[^0-9]/', '', $validated['phone']);
                 $customer = Customer::where('phone', 'like', '%' . substr($cleanPhone, -10) . '%')->first();
                 if (!$customer) {

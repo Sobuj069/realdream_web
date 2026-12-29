@@ -38,6 +38,7 @@
     @php
       $insideCharge = (float) ($deliveryInsideDhaka ?? 100);
       $outsideCharge = (float) ($deliveryOutsideDhaka ?? 150);
+      $authCustomer = auth('customer')->user();
     @endphp
     <input type="hidden" name="cart_items" id="cart-items-input" value="[]"/>
     <input type="hidden" name="shipping_cost" id="shipping-cost-input" value="{{ $insideCharge }}"/>
@@ -46,7 +47,7 @@
     <input type="hidden" name="order_no" id="order-no-input" value="{{ $orderNo ?? ('RD-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4))) }}"/>
     <input type="hidden" name="city" id="city-input" value="{{ old('city', 'Dhaka') }}"/>
     <input type="hidden" name="division" id="division-input" value="{{ old('division', 'Dhaka Division') }}"/>
-    <input type="hidden" name="email" value=""/>
+    <input type="hidden" name="email" value="{{ old('email', $authCustomer->email ?? '') }}"/>
     <input type="hidden" name="order_notes" value=""/>
     <input type="hidden" name="delivery_method" id="delivery-method-input" value="Express Home Delivery (Inside Dhaka)"/>
     <input type="hidden" name="payment_method" value="Cash On Delivery"/>
@@ -68,7 +69,7 @@
               id="customer_name"
               name="customer_name"
               required
-              value="{{ old('customer_name') }}"
+              value="{{ old('customer_name', $authCustomer->name ?? '') }}"
               placeholder="আপনার নাম লিখুন..."
               class="w-full bg-robe-input border border-gray-200 rounded-[4px] pl-3.5 pr-10 py-2.5 text-[13.5px] text-black placeholder:text-gray-400 focus:outline-none focus:border-black"
             />
@@ -95,7 +96,7 @@
               inputmode="numeric"
               maxlength="14"
               autocomplete="tel"
-              value="{{ old('phone') }}"
+              value="{{ old('phone', $authCustomer->phone ?? '') }}"
               placeholder="01xxxxxxxxx"
               class="w-full bg-robe-input border {{ $errors->has('phone') ? 'border-red-500' : 'border-gray-200' }} rounded-[4px] pl-3.5 pr-10 py-2.5 text-[13.5px] text-black placeholder:text-gray-400 focus:outline-none focus:border-black"
             />
@@ -145,7 +146,7 @@
               required
               placeholder="বাড়ি/গ্রাম, থানা, জেলা লিখুন"
               class="w-full bg-white border border-gray-200 rounded-[4px] pl-3.5 pr-10 py-2.5 text-[13.5px] text-black placeholder:text-gray-400 focus:outline-none focus:border-black"
-            >{{ old('delivery_address') }}</textarea>
+            >{{ old('delivery_address', $authCustomer->address ?? '') }}</textarea>
             <span class="absolute right-3 top-3 text-gray-500 pointer-events-none">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
             </span>
