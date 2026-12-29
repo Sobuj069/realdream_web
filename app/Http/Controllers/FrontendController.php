@@ -432,12 +432,11 @@ class FrontendController extends Controller
 
         $price = (float)($dbProduct->selling_price ?? 0);
         $oldPrice = (float)($dbProduct->dis_selling_price > 0 ? $dbProduct->dis_selling_price : 0);
-        $discount = 0;
-        if ($dbProduct->discount > 0) {
-            $discount = (float)$dbProduct->discount;
-        } elseif ($oldPrice > $price) {
-            $discount = round((($oldPrice - $price) / $oldPrice) * 100);
-        }
+        // Note: products.discount stores a flat TK amount (converted from % in ProductController),
+        // so always derive the display percentage from oldPrice and price.
+        $discount = ($oldPrice > $price && $oldPrice > 0)
+            ? max(0, min(100, (int) round((($oldPrice - $price) / $oldPrice) * 100)))
+            : 0;
 
         $gallery = $dbProduct->gallery_images;
         if (empty($gallery)) {

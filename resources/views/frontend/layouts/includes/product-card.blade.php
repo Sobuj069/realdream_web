@@ -6,7 +6,6 @@
       $pName = $item['name'] ?? 'Product';
       $pPrice = (float)($item['price'] ?? 0);
       $pOldPrice = (float)($item['old_price'] ?? 0);
-      $pDiscount = (int)($item['discount'] ?? 0);
       $pImage = $item['images'][0] ?? '';
       $pBrand = $item['brand'] ?? ($siteName ?? 'Real Dream');
       $pUrl = route('frontend.product.details', $pSlug);
@@ -16,22 +15,16 @@
       $pName = $item->name ?? 'Product';
       $pPrice = (float)($item->selling_price ?? 0);
       $pOldPrice = (float)($item->dis_selling_price ?? 0);
-      $pDiscount = 0;
-      if (!empty($item->discount) && $item->discount > 0 && $pOldPrice > $pPrice) {
-          $pDiscount = (int)round((($pOldPrice - $pPrice) / $pOldPrice) * 100);
-      } elseif ($pOldPrice > $pPrice) {
-          $pDiscount = (int)round((($pOldPrice - $pPrice) / $pOldPrice) * 100);
-      } elseif (!empty($item->discount) && $item->discount > 0 && $item->discount < 100) {
-          $pDiscount = (int)round($item->discount);
-      }
       $pImage = $item->thumbnail_url ?? ($item->featured_image ?? '');
       $pBrand = $item->brand?->name ?? ($siteName ?? 'Real Dream');
       $pUrl = route('frontend.product.details', $pSlug);
   }
 
-  if ($pDiscount <= 0 && $pOldPrice > $pPrice && $pOldPrice > 0) {
-      $pDiscount = (int)round((($pOldPrice - $pPrice) / $pOldPrice) * 100);
-  }
+  // products.discount stores a flat TK amount, not a percentage.
+  // Always calculate OFF % from old price and current selling price.
+  $pDiscount = ($pOldPrice > $pPrice && $pOldPrice > 0)
+      ? max(0, min(100, (int)round((($pOldPrice - $pPrice) / $pOldPrice) * 100)))
+      : 0;
 @endphp
 
 <article class="robe-product-card flex flex-col justify-between group bg-white h-full">
