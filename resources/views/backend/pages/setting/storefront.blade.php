@@ -8,6 +8,74 @@
         <form action="{{ route('storefront.settings.update') }}" method="POST">
             @csrf
 
+            <!-- Our Showrooms (Multiple Dynamic Showrooms for Footer & Sitemap) -->
+            <div class="card m-b-30 card_style">
+                <div class="card-header bg-white border-bottom d-flex flex-wrap align-items-center justify-content-between">
+                    <h5 class="mb-0 font-weight-bold">
+                        <i class="feather icon-map-pin mr-2 text-danger"></i>{{ __('Our Showrooms (Footer & Sitemap)') }}
+                    </h5>
+                    <button type="button" id="add-showroom-btn" class="btn btn-sm btn-primary font-weight-bold mt-2 mt-sm-0">
+                        <i class="feather icon-plus mr-1"></i>{{ __('Add Showroom') }}
+                    </button>
+                </div>
+                <div class="card-body">
+                    <input type="hidden" name="showrooms_submitted" value="1">
+                    <div class="form-group col-md-6 px-0">
+                        <label class="font-weight-bold">{{ __('Footer Section Heading') }}</label>
+                        <input type="text" name="footer_showrooms_title" class="form-control" value="{{ ($settings['footer_showrooms_title'] ?? '') !== '' ? $settings['footer_showrooms_title'] : 'OUR SHOWROOMS' }}" placeholder="OUR SHOWROOMS">
+                    </div>
+
+                    <div id="showrooms-container">
+                        @php
+                            $initialShowrooms = old('showrooms', $showrooms ?? []);
+                            if (empty($initialShowrooms)) {
+                                $initialShowrooms = [['name' => '', 'address' => '', 'phone' => '', 'map_url' => '']];
+                            }
+                        @endphp
+                        @foreach($initialShowrooms as $idx => $showroom)
+                            <div class="showroom-row border rounded p-3 mb-3 bg-light">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="font-weight-bold text-dark small showroom-number">{{ __('Showroom') }} #{{ $loop->iteration }}</span>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button" class="btn btn-outline-secondary move-up-btn" title="{{ __('Move Up') }}">
+                                            <i class="feather icon-arrow-up"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary move-down-btn" title="{{ __('Move Down') }}">
+                                            <i class="feather icon-arrow-down"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger remove-showroom-btn" title="{{ __('Remove Showroom') }}">
+                                            <i class="feather icon-trash-2"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group col-md-4 mb-md-0">
+                                        <label class="font-weight-bold small">{{ __('Showroom Name') }} <span class="text-danger">*</span></label>
+                                        <input type="text" name="showrooms[{{ $idx }}][name]" class="form-control form-control-sm" value="{{ $showroom['name'] ?? '' }}" placeholder="e.g. Banani Showroom">
+                                    </div>
+                                    <div class="form-group col-md-4 mb-md-0">
+                                        <label class="font-weight-bold small">{{ __('Address') }} <span class="text-danger">*</span></label>
+                                        <textarea name="showrooms[{{ $idx }}][address]" class="form-control form-control-sm" rows="1" placeholder="e.g. House 12, Road 11, Banani, Dhaka">{{ $showroom['address'] ?? '' }}</textarea>
+                                    </div>
+                                    <div class="form-group col-md-2 mb-md-0">
+                                        <label class="font-weight-bold small">{{ __('Phone (Optional)') }}</label>
+                                        <input type="text" name="showrooms[{{ $idx }}][phone]" class="form-control form-control-sm" value="{{ $showroom['phone'] ?? '' }}" placeholder="017XXXXXXXX">
+                                    </div>
+                                    <div class="form-group col-md-2 mb-0">
+                                        <label class="font-weight-bold small">{{ __('Map URL (Optional)') }}</label>
+                                        <input type="url" name="showrooms[{{ $idx }}][map_url]" class="form-control form-control-sm" value="{{ $showroom['map_url'] ?? '' }}" placeholder="https://maps.google.com/...">
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <small class="text-muted d-block mt-1">
+                        {{ __('Add as many showrooms as you need. Empty rows are ignored on save. Click "Save All Storefront Settings" below to update the website footer.') }}
+                    </small>
+                </div>
+            </div>
+
             <!-- Social Links & Branding -->
             <div class="card m-b-30 card_style">
                 <div class="card-header bg-white border-bottom">
@@ -131,4 +199,111 @@
         </form>
     </div>
 </div>
+
+<template id="showroom-row-template">
+    <div class="showroom-row border rounded p-3 mb-3 bg-light">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="font-weight-bold text-dark small showroom-number">{{ __('Showroom') }} #1</span>
+            <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-secondary move-up-btn" title="{{ __('Move Up') }}">
+                    <i class="feather icon-arrow-up"></i>
+                </button>
+                <button type="button" class="btn btn-outline-secondary move-down-btn" title="{{ __('Move Down') }}">
+                    <i class="feather icon-arrow-down"></i>
+                </button>
+                <button type="button" class="btn btn-outline-danger remove-showroom-btn" title="{{ __('Remove Showroom') }}">
+                    <i class="feather icon-trash-2"></i>
+                </button>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group col-md-4 mb-md-0">
+                <label class="font-weight-bold small">{{ __('Showroom Name') }} <span class="text-danger">*</span></label>
+                <input type="text" data-field="name" class="form-control form-control-sm" placeholder="e.g. Banani Showroom">
+            </div>
+            <div class="form-group col-md-4 mb-md-0">
+                <label class="font-weight-bold small">{{ __('Address') }} <span class="text-danger">*</span></label>
+                <textarea data-field="address" class="form-control form-control-sm" rows="1" placeholder="e.g. House 12, Road 11, Banani, Dhaka"></textarea>
+            </div>
+            <div class="form-group col-md-2 mb-md-0">
+                <label class="font-weight-bold small">{{ __('Phone (Optional)') }}</label>
+                <input type="text" data-field="phone" class="form-control form-control-sm" placeholder="017XXXXXXXX">
+            </div>
+            <div class="form-group col-md-2 mb-0">
+                <label class="font-weight-bold small">{{ __('Map URL (Optional)') }}</label>
+                <input type="url" data-field="map_url" class="form-control form-control-sm" placeholder="https://maps.google.com/...">
+            </div>
+        </div>
+    </div>
+</template>
+
+<script>
+(function () {
+    const container = document.getElementById('showrooms-container');
+    const addBtn = document.getElementById('add-showroom-btn');
+    const tpl = document.getElementById('showroom-row-template');
+    if (!container || !addBtn || !tpl) return;
+
+    function reindexShowrooms() {
+        const rows = container.querySelectorAll('.showroom-row');
+        rows.forEach((row, index) => {
+            const label = row.querySelector('.showroom-number');
+            if (label) label.textContent = 'Showroom #' + (index + 1);
+            row.querySelectorAll('input, textarea').forEach((el) => {
+                const field = el.getAttribute('data-field') || (el.name.match(/\[([a-z_]+)\]$/) || [])[1];
+                if (field) {
+                    el.setAttribute('data-field', field);
+                    el.name = 'showrooms[' + index + '][' + field + ']';
+                }
+            });
+        });
+    }
+
+    addBtn.addEventListener('click', function () {
+        const fragment = tpl.content.cloneNode(true);
+        container.appendChild(fragment);
+        reindexShowrooms();
+        const rows = container.querySelectorAll('.showroom-row');
+        const lastInput = rows[rows.length - 1]?.querySelector('input[data-field="name"]');
+        if (lastInput) lastInput.focus();
+    });
+
+    container.addEventListener('click', function (e) {
+        const removeBtn = e.target.closest('.remove-showroom-btn');
+        if (removeBtn) {
+            const row = removeBtn.closest('.showroom-row');
+            if (row) {
+                if (container.querySelectorAll('.showroom-row').length > 1) {
+                    row.remove();
+                } else {
+                    row.querySelectorAll('input, textarea').forEach((el) => el.value = '');
+                }
+                reindexShowrooms();
+            }
+            return;
+        }
+
+        const upBtn = e.target.closest('.move-up-btn');
+        if (upBtn) {
+            const row = upBtn.closest('.showroom-row');
+            if (row && row.previousElementSibling) {
+                container.insertBefore(row, row.previousElementSibling);
+                reindexShowrooms();
+            }
+            return;
+        }
+
+        const downBtn = e.target.closest('.move-down-btn');
+        if (downBtn) {
+            const row = downBtn.closest('.showroom-row');
+            if (row && row.nextElementSibling) {
+                container.insertBefore(row.nextElementSibling, row);
+                reindexShowrooms();
+            }
+        }
+    });
+
+    reindexShowrooms();
+})();
+</script>
 @endsection

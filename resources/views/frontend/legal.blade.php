@@ -67,13 +67,25 @@
           </div>
           @if(!empty($branches) && count($branches) > 0)
             <div>
-              <h2 class="text-[16px] font-semibold text-black mb-3">Our Showrooms</h2>
+              <h2 class="text-[16px] font-semibold text-black mb-3">{{ $showroomsTitle ?? 'Our Showrooms' }}</h2>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 @foreach($branches as $br)
                   <div class="p-4 border border-gray-200 rounded-[3px] text-[13px]">
-                    <strong class="text-black block">{{ $br->name }}</strong>
-                    <p class="text-gray-600 mt-1">{{ $br->address }}</p>
-                    @if(!empty($br->phone))<p class="text-black font-medium mt-1">{{ $br->phone }}</p>@endif
+                    @if(!empty($br->name))
+                      <strong class="text-black block">
+                        @if(!empty($br->map_url))
+                          <a href="{{ $br->map_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-robe-orange transition-colors">{{ $br->name }}</a>
+                        @else
+                          {{ $br->name }}
+                        @endif
+                      </strong>
+                    @endif
+                    @if(!empty($br->address))
+                      <p class="text-gray-600 mt-1">{{ $br->address }}</p>
+                    @endif
+                    @if(!empty($br->phone))
+                      <a href="tel:{{ preg_replace('/[^0-9+]/', '', $br->phone) }}" class="text-black font-medium mt-1 inline-block hover:text-robe-orange">{{ $br->phone }}</a>
+                    @endif
                   </div>
                 @endforeach
               </div>

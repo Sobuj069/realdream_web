@@ -73,7 +73,7 @@ class AppServiceProvider extends ServiceProvider
             $megaMenuCategories = \App\Services\CategoryNavService::getMegaMenuCategories();
 
             $cacheHostKey = md5(request()->getSchemeAndHttpHost());
-            $siteIdentity = \Illuminate\Support\Facades\Cache::remember('frontend_site_identity_v4_' . $cacheHostKey, 86400, function () {
+            $siteIdentity = \Illuminate\Support\Facades\Cache::remember('frontend_site_identity_v5_' . $cacheHostKey, 86400, function () {
                 $dbLogo = function_exists('get_setting') ? get_setting('system_logo') : null;
                 $siteLogo = (!empty($dbLogo) && file_exists(public_path('uploads/logo/' . $dbLogo)))
                     ? asset('uploads/logo/' . $dbLogo)
@@ -116,15 +116,10 @@ class AppServiceProvider extends ServiceProvider
                     ? $dbEmail
                     : 'info@realdream.com.bd';
 
-                try {
-                    $physicalStores = \App\Models\Branch::withoutGlobalScopes()
-                        ->where('status', 1)
-                        ->where('id', '!=', 1)
-                        ->orderBy('id', 'asc')
-                        ->get();
-                } catch (\Throwable $e) {
-                    $physicalStores = collect();
-                }
+                $physicalStores = \App\Http\Controllers\Backend\StorefrontSettingController::resolveShowrooms();
+                $showroomsTitle = (function_exists('get_setting') && trim((string) get_setting('footer_showrooms_title')) !== '')
+                    ? trim((string) get_setting('footer_showrooms_title'))
+                    : 'OUR SHOWROOMS';
 
                 try {
                     $topCategories = \App\Models\Category::where('is_top', 1)
@@ -191,6 +186,7 @@ class AppServiceProvider extends ServiceProvider
                     'heroFallbackSubtitle',
                     'heroFallbackButtonText',
                     'physicalStores',
+                    'showroomsTitle',
                     'topCategories'
                 );
             });

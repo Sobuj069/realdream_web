@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\BusinessSetting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 class StorefrontSettingController extends Controller
@@ -19,6 +21,7 @@ class StorefrontSettingController extends Controller
         'delivery_note_text',
         'nav_category_limit',
         'footer_category_limit',
+        'footer_showrooms_title',
         'product_default_features',
         'delivery_return_policy_html',
         'hero_fallback_eyebrow',
@@ -30,6 +33,63 @@ class StorefrontSettingController extends Controller
         'sitemap_note_content',
     ];
 
+    /**
+     * Resolve dynamic showrooms for the storefront footer and sitemap.
+     * Falls back to active Branch records only when storefront_showrooms has never been configured.
+     */
+    public static function resolveShowrooms(): Collection
+    {
+        $raw = function_exists('get_setting') ? (string) get_setting('storefront_showrooms') : '';
+
+        if ($raw !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                return collect($decoded)
+                    ->map(function ($item) {
+                        if (!is_array($item)) {
+                            return null;
+                        }
+                        $name = trim((string) ($item['name'] ?? ''));
+                        $address = trim((string) ($item['address'] ?? ''));
+                        $phone = trim((string) ($item['phone'] ?? ''));
+                        $mapUrl = trim((string) ($item['map_url'] ?? ''));
+                        if ($mapUrl !== '' && !preg_match('/^https?:\/\//i', $mapUrl)) {
+                            $mapUrl = '';
+                        }
+                        if ($name === '' && $address === '') {
+                            return null;
+                        }
+                        return (object) [
+                            'name' => $name,
+                            'address' => $address,
+                            'phone' => $phone,
+                            'map_url' => $mapUrl,
+                        ];
+                    })
+                    ->filter()
+                    ->values();
+            }
+        }
+
+        try {
+            return Branch::withoutGlobalScopes()
+                ->where('status', 1)
+                ->where('id', '!=', 1)
+                ->orderBy('id', 'asc')
+                ->get()
+                ->map(fn ($branch) => (object) [
+                    'name' => trim((string) ($branch->name ?? '')),
+                    'address' => trim((string) ($branch->address ?? '')),
+                    'phone' => trim((string) ($branch->phone ?? '')),
+                    'map_url' => '',
+                ])
+                ->filter(fn ($s) => $s->name !== '' || $s->address !== '')
+                ->values();
+        } catch (\Throwable $e) {
+            return collect();
+        }
+    }
+
     public function index()
     {
         $settings = [];
@@ -37,7 +97,17 @@ class StorefrontSettingController extends Controller
             $settings[$key] = function_exists('get_setting') ? get_setting($key) : '';
         }
 
-        return view('backend.pages.setting.storefront', compact('settings'));
+        $showrooms = static::resolveShowrooms()
+            ->map(fn ($s) => [
+                'name' => $s->name,
+                'address' => $s->address,
+                'phone' => $s->phone,
+                'map_url' => $s->map_url,
+            ])
+            ->values()
+            ->all();
+
+        return view('backend.pages.setting.storefront', compact('settings', 'showrooms'));
     }
 
     public function update(Request $request)
@@ -56,6 +126,39 @@ class StorefrontSettingController extends Controller
                     ['value' => (string) ($value ?? '')]
                 );
             }
+        }
+
+        if ($request->boolean('showrooms_submitted')) {
+            $rawShowrooms = $request->input('showrooms', []);
+            $cleanShowrooms = [];
+            if (is_array($rawShowrooms)) {
+                foreach ($rawShowrooms as $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $name = trim((string) ($row['name'] ?? ''));
+                    $address = trim((string) ($row['address'] ?? ''));
+                    $phone = trim((string) ($row['phone'] ?? ''));
+                    $mapUrl = trim((string) ($row['map_url'] ?? ''));
+                    if ($mapUrl !== '' && !preg_match('/^https?:\/\//i', $mapUrl)) {
+                        $mapUrl = '';
+                    }
+                    if ($name === '' && $address === '') {
+                        continue;
+                    }
+                    $cleanShowrooms[] = [
+                        'name' => $name,
+                        'address' => $address,
+                        'phone' => $phone,
+                        'map_url' => $mapUrl,
+                    ];
+                }
+            }
+
+            BusinessSetting::updateOrCreate(
+                ['type' => 'storefront_showrooms'],
+                ['value' => json_encode(array_values($cleanShowrooms), JSON_UNESCAPED_UNICODE)]
+            );
         }
 
         Cache::flush();

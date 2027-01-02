@@ -1742,7 +1742,7 @@ class FrontendController extends Controller
 
         $categories = Category::with('subcategories')->orderBy('name', 'asc')->get();
         $brands = Brand::orderBy('name', 'asc')->get();
-        $branches = Branch::withoutGlobalScopes()->where('status', 1)->where('id', '!=', 1)->orderBy('id', 'asc')->get();
+        $branches = \App\Http\Controllers\Backend\StorefrontSettingController::resolveShowrooms();
 
         return view('frontend.legal', compact('pageType', 'pageTitle', 'metaDescription', 'content', 'categories', 'brands', 'branches'));
     }

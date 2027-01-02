@@ -50,27 +50,46 @@
 
       <!-- Col 2: OUR SHOWROOMS (4 cols) -->
       <div class="lg:col-span-4 space-y-4">
-        <h2 class="text-[13px] font-bold uppercase tracking-wider text-white">OUR SHOWROOMS</h2>
+        <h2 class="text-[13px] font-bold uppercase tracking-wider text-white">{{ $showroomsTitle ?? 'OUR SHOWROOMS' }}</h2>
         <div class="space-y-4 text-[12.5px]">
           @if(isset($physicalStores) && $physicalStores->isNotEmpty())
             @foreach($physicalStores as $store)
+              @php
+                $storePhoneDigits = !empty($store->phone) ? preg_replace('/[^0-9+]/', '', $store->phone) : '';
+              @endphp
               <div class="flex items-start gap-2.5">
-                <svg class="w-4 h-4 text-robe-orange mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 text-robe-orange mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
                   <circle cx="12" cy="10" r="3"/>
                 </svg>
                 <div>
-                  <p class="font-semibold text-white">{{ $store->name }}</p>
-                  <p class="text-gray-400 leading-relaxed mt-0.5">{{ $store->address }}</p>
+                  @if(!empty($store->name))
+                    <p class="font-semibold text-white">
+                      @if(!empty($store->map_url))
+                        <a href="{{ $store->map_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-robe-orange transition-colors">{{ $store->name }}</a>
+                      @else
+                        {{ $store->name }}
+                      @endif
+                    </p>
+                  @endif
+                  @if(!empty($store->address))
+                    <p class="text-gray-400 leading-relaxed mt-0.5">
+                      @if(!empty($store->map_url))
+                        <a href="{{ $store->map_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-robe-orange transition-colors">{{ $store->address }}</a>
+                      @else
+                        {{ $store->address }}
+                      @endif
+                    </p>
+                  @endif
                   @if(!empty($store->phone))
-                    <p class="text-gray-300 text-[11.5px] mt-0.5">{{ $store->phone }}</p>
+                    <a href="tel:{{ $storePhoneDigits }}" class="text-gray-300 hover:text-robe-orange transition-colors text-[11.5px] mt-0.5 inline-block">{{ $store->phone }}</a>
                   @endif
                 </div>
               </div>
             @endforeach
           @else
             <div class="flex items-start gap-2.5">
-              <svg class="w-4 h-4 text-robe-orange mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <svg class="w-4 h-4 text-robe-orange mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
                 <circle cx="12" cy="10" r="3"/>
               </svg>
